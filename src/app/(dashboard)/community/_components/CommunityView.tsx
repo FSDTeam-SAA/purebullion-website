@@ -5,6 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useAddComment,
   useCommunityFeed,
+  useCommunityStats,
+  useCommunityTopics,
   useCreatePost,
   useDeletePost,
   useReportContent,
@@ -18,21 +20,24 @@ import { Feed } from "./Feed";
 import { FiltersPanel } from "./FiltersPanel";
 import { SidePanels } from "./SidePanels";
 import { StatTiles } from "./StatTiles";
-import { SORT_PARAM, topicParam, type SortKey, type Topic } from "./data";
+import { DEFAULT_SORT, SORT_PARAM, TAB_SCOPE, topicParam, type FeedTab, type SortKey, type Topic } from "./data";
 
 export function CommunityView() {
   const qc = useQueryClient();
-  // draft (chips) vs applied (feed) filter state
+  // Filters apply instantly: whatever is selected is what the feed shows.
+  const [tab, setTab] = useState<FeedTab>("Public posts");
   const [topic, setTopic] = useState<Topic>("All discussions");
-  const [sort, setSort] = useState<SortKey>("Trending");
-  const [applied, setApplied] = useState<{ topic: Topic; sort: SortKey }>({ topic: "All discussions", sort: "Trending" });
+  const [sort, setSort] = useState<SortKey>(DEFAULT_SORT);
 
   const [newOpen, setNewOpen] = useState(false);
   const [reportTarget, setReportTarget] = useState<CommunityPostDto | null>(null);
   const [commentTarget, setCommentTarget] = useState<CommunityPostDto | null>(null);
 
-  const feed = useCommunityFeed({ topic: topicParam(applied.topic), sort: SORT_PARAM[applied.sort] });
+  const scope = TAB_SCOPE[tab];
+  const feed = useCommunityFeed({ topic: topicParam(topic), sort: SORT_PARAM[sort], scope });
   const posts = useMemo(() => feed.data?.pages.flatMap((p) => p.posts) ?? [], [feed.data]);
+  const topicCounts = useCommunityTopics(scope);
+  const stats = useCommunityStats();
 
   const like = useToggleLike();
   const createPost = useCreatePost();
@@ -41,12 +46,13 @@ export function CommunityView() {
   const report = useReportContent();
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["community"] });
+  const isDefault = topic === "All discussions" && sort === DEFAULT_SORT;
 
   return (
     <div className="flex flex-col gap-6 pb-6 pt-6">
       <div className="flex flex-col gap-4 px-6">
         <h1 className="text-[20px] font-bold leading-[1.2] text-pb-text">Community</h1>
-        <p className="text-[12px] leading-[1.2] text-pb-muted">512 securities screened continuously — 502 S&amp;P 500 constituents and 10 liquid ETFs</p>
+        <p className="text-[12px] leading-[1.2] text-pb-muted">Discuss signals, strategies and the markets with other members</p>
       </div>
 
       <div className="flex items-start gap-5 pr-6">
@@ -56,16 +62,23 @@ export function CommunityView() {
             <FiltersPanel
               topic={topic}
               sort={sort}
+              counts={topicCounts.data}
               onTopic={setTopic}
               onSort={setSort}
-              onApply={() => setApplied({ topic, sort })}
+              isDefault={isDefault}
               onReset={() => {
                 setTopic("All discussions");
-                setSort("Trending");
-                setApplied({ topic: "All discussions", sort: "Trending" });
+                setSort(DEFAULT_SORT);
               }}
             />
             <Feed
+              tab={tab}
+              onTab={(t) => setTab(t)}
+              tabCounts={{
+                "Public posts": stats.data?.totalPosts,
+                "My posts": stats.data?.userTotalPosts,
+              }}
+              filtered={!isDefault}
               posts={posts}
               loading={feed.isLoading}
               error={feed.isError}
@@ -92,7 +105,16 @@ export function CommunityView() {
         onOpenChange={setNewOpen}
         publishing={createPost.isPending}
         onPublish={({ title, body, category, file }) =>
-          createPost.mutate({ title, content: body, topic: category, files: file ? [file] : undefined })
+          createPost.mutate(
+            { title, content: body, topic: category, files: file ? [file] : undefined },
+            {
+              // Show the new post right away: newest first, no topic filter.
+              onSuccess: () => {
+                setSort("Newest");
+                setTopic("All discussions");
+              },
+            }
+          )
         }
       />
       <ReportModal

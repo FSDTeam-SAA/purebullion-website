@@ -42,6 +42,12 @@ export function useSubscribe() {
     mutationFn: (p: { planId: string; billingCycle: BillingCycle }) =>
       subscriptionService.subscribe({ ...p, paymentMethod: "card" }),
     onSuccess: (r) => {
+      const url = r.data?.checkoutUrl;
+      if (url) {
+        toast.info("Redirecting to secure checkout...");
+        window.location.assign(url);
+        return;
+      }
       toast.success(r.message || "Subscription updated");
       invalidate();
     },

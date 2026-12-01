@@ -97,7 +97,7 @@ export function GlobalSearch() {
                 </span>
                 <span className="flex shrink-0 flex-col items-end">
                   <span className="text-[12px] text-pb-text">{fmtPrice(r.price)}</span>
-                  <span className={`text-[11px] ${r.pct >= 0 ? "text-pb-up" : "text-pb-down"}`}>{r.change}</span>
+                  <span className={`text-[11px] ${(r.pct ?? 0) >= 0 ? "text-pb-up" : "text-pb-down"}`}>{r.change ?? "—"}</span>
                 </span>
               </button>
             ))

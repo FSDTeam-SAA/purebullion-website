@@ -38,16 +38,23 @@ export interface Signal {
   signalRationale?: string;
   conditionDetails?: SignalConditionDetails;
   timeline?: SignalTimelineItem[];
+  source?: string; // "Signal engine" (model) or "Admin" (published by hand)
+  setup?: string;
+  compositeScore?: number;
+  closeReason?: "target" | "stop" | "expired" | "manual";
   openedAt?: string;
   closedAt?: string;
-  lastExit?: number;
-  returnPct?: number;
-  currentPrice?: number;
-  progressToTarget?: number;
+  lastExit?: number | null;
+  returnPct?: number | null;
+  currentPrice?: number | null;
+  progressToTarget?: number | null;
   createdAt?: string;
 }
 
+export type SignalPeriod = "7d" | "30d" | "90d" | "1y" | "all";
+
 export interface SignalListQuery {
+  period?: SignalPeriod;
   status?: string;
   type?: string;
   assetType?: string;
@@ -71,7 +78,7 @@ export interface SignalListData {
 export interface SignalStats {
   total: number;
   counts: { new: number; open: number; closed: number };
-  performance: { avgReturn: number; winRate: number; totalClosed: number };
+  performance: { avgReturn: number | null; winRate: number | null; totalClosed: number };
 }
 
 export interface Quote {
@@ -123,7 +130,8 @@ export interface KeyStatistics {
   marketCap?: number;
   trailingPE?: number;
   epsBasicTTM?: number;
-  dividendYield?: string;
+  dividendYield?: number | string; // fraction, e.g. 0.0031 = 0.31%
+  exDividendDate?: string | null;
   sharesOutstanding?: number;
   fiftyTwoWeekHigh?: number;
   fiftyTwoWeekLow?: number;
@@ -142,9 +150,10 @@ export interface CompanyProfile {
 export interface RelatedStock {
   symbol: string;
   name: string;
-  price: number;
-  change: number;
-  percentChange: number;
+  price: number | null;
+  change: number | null;
+  percentChange: number | null;
+  correlation?: number;
 }
 
 export interface SignalDetail extends Signal {
@@ -154,11 +163,14 @@ export interface SignalDetail extends Signal {
   keyInformation?: KeyStatistics | null;
   profile?: CompanyProfile | null;
   relatedStocks?: RelatedStock[];
+  ytdChangePct?: number | null;
 }
 
 export const signalsService = {
-  async getStats() {
-    const res = await apiClient.get<ApiResponse<SignalStats>>("/signals/stats");
+  async getStats(period?: SignalPeriod) {
+    const res = await apiClient.get<ApiResponse<SignalStats>>("/signals/stats", {
+      params: period && period !== "all" ? { period } : { period: "all" },
+    });
     return res.data.data;
   },
 

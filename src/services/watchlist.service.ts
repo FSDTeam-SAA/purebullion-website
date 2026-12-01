@@ -6,15 +6,16 @@ export type WatchTab = "all" | "with_signal" | "movers";
 export interface WatchlistItem {
   ticker: string;
   companyName: string;
-  price: string;
-  numericPrice: number;
-  dailyChange: string;
-  percentChange: number;
-  isPositive: boolean;
-  sparkline: number[];
-  volume: string;
-  marketCondition: string;
-  signalSetup: string;
+  price: string | null;
+  numericPrice: number | null;
+  dailyChange: string | null;
+  percentChange: number | null;
+  isPositive: boolean | null;
+  sparkline: number[] | null;
+  volume: string | null;
+  momentum: string | null;
+  marketCondition: string | null;
+  signalSetup: string | null;
   activeSignalId: string | null;
 }
 
@@ -22,8 +23,10 @@ export interface WatchlistStats {
   tickersTracked: number;
   withOpenSignals: number;
   upToday: number;
-  averageMove: string;
+  downToday?: number;
+  averageMove: string | null;
   limitInfo: string;
+  dataAsOf?: string | null;
 }
 
 export interface WatchlistPage {
@@ -41,21 +44,19 @@ export interface WatchlistPage {
 export interface WatchlistSuggestion {
   symbol: string;
   name: string;
-  change: string;
-  isPositive: boolean;
+  change: string | null;
+  isPositive: boolean | null;
+  reason?: string;
   isAdded: boolean;
 }
 
 export interface UniverseResult {
   symbol: string;
   name: string;
-  sector: string;
-  price: number;
-  change: string;
-  pct: number;
-  volume: string;
-  marketCondition: string;
-  badge: string;
+  price: number | null;
+  change: string | null;
+  pct: number | null;
+  isAdded?: boolean;
 }
 
 export const watchlistService = {
@@ -91,17 +92,13 @@ export const watchlistService = {
     return res.data;
   },
 
-  /** Downloads the watchlist export as a file in the browser. */
-  async exportFile(format: "csv" | "json") {
-    const res = await apiClient.get(`/watchlist/export`, { params: { format }, responseType: "blob" });
-    const blob = res.data as Blob;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `purebullion_watchlist.${format}`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+  /** Builds the PDF report from the user's full watchlist and downloads it. */
+  async exportPdf() {
+    const [list, stats] = await Promise.all([
+      apiClient.get<ApiResponse<WatchlistPage>>("/watchlist", { params: { tab: "all", page: 1, limit: 1000 } }),
+      apiClient.get<ApiResponse<WatchlistStats>>("/watchlist/stats"),
+    ]);
+    const { exportWatchlistPdf } = await import("@/lib/exportWatchlistPdf");
+    await exportWatchlistPdf(list.data.data.watchlist, stats.data.data);
   },
 };

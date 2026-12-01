@@ -28,6 +28,11 @@ export function StockHeader({ d }: { d: SignalDetail }) {
           <div className="flex flex-col gap-2">
             <h1 className="text-[36px] font-semibold leading-[1.2] text-pb-text">{name}</h1>
             <p className="whitespace-pre text-[12px] text-pb-muted">{meta}</p>
+            <p className="flex items-center gap-2 text-[12px]">
+              <span className={d.type === "SELL" ? "rounded-[2px] border border-pb-down px-2 py-0.5 text-pb-down" : "rounded-[2px] border border-pb-up px-2 py-0.5 text-pb-up"}>{d.type}</span>
+              <span className="rounded-[2px] border border-pb-gold-dark px-2 py-0.5 text-pb-gold">{d.status === "CLOSED" ? "CLOSED" : d.status === "NEW" ? "NEW" : "OPEN"}</span>
+              <span className="text-pb-muted">{d.signalId}</span>
+            </p>
           </div>
         </div>
       </div>

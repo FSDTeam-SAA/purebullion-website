@@ -54,10 +54,6 @@ export function DowngradeModal({ open, onOpenChange, target }: Props) {
           </li>
         ))}
       </ul>
-      <p className="text-[12px] font-bold leading-[1.2] text-[#8a9499]">
-        Your founding rate applies to whichever plan you hold. Downgrading does not forfeit founding status, but returning to Professional
-        later restores it at the founding rate only if your subscription has stayed active.
-      </p>
     </FormModal>
   );
 }

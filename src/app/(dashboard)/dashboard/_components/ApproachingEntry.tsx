@@ -13,7 +13,7 @@ export function ApproachingEntry() {
     ticker: a.symbol,
     note: a.subtext,
     trigger: fmtPrice(a.triggerPrice),
-    distance: a.distancePct,
+    distance: a.distancePct ?? "—",
   }));
   return (
     <PanelCard

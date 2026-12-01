@@ -1,11 +1,5 @@
-export const foundingMember = {
-  text: "You are member #388 of 1,000. Your $99 rate is locked for as long as the subscription stays continuously active, and Institutional features are included until September 2027.",
-  progress: 16,
-  caption: "388 of 1,000 spots claimed",
-};
-
 export const cancelInfo = {
-  text: "Two clicks, no phone call. Cancelling stops renewal of your plan and your data is retained for 90 days.",
+  text: "Two clicks, no phone call. Cancelling stops renewal; you keep access until the end of your current billing period.",
   link: "Read the full policy →",
 };
 

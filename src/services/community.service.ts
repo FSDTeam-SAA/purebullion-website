@@ -30,12 +30,31 @@ export interface CommunityPostDto {
 export interface CommunityStatsDto {
   totalMembers: number;
   formattedMembers: string;
+  totalPosts: number;
+  formattedPosts: string;
+  totalCommunityLikes: number;
+  formattedCommunityLikes: string;
   userTotalPosts: number;
   userTotalLikes: number;
   formattedLikes: string;
-  totalPosts: number;
-  totalCommunityLikes: number;
 }
+
+export interface TopicCount {
+  topic: string;
+  count: number;
+}
+
+export interface TrendingDto {
+  _id: string;
+  title: string;
+  topic: string;
+  likesCount: number;
+  repliesCount: number;
+  timeAgo: string;
+  createdAt: string;
+}
+
+export type FeedScope = "public" | "mine";
 
 export interface CommunityCommentDto {
   _id: string;
@@ -53,6 +72,7 @@ export interface AnnouncementDto {
   title: string;
   message: string;
   type: string;
+  priority?: string;
   publishedAt?: string;
   createdAt?: string;
 }
@@ -63,6 +83,7 @@ export interface PostsParams {
   topic?: string;
   sort?: FeedSort;
   search?: string;
+  scope?: FeedScope;
   page?: number;
   limit?: number;
 }
@@ -84,6 +105,14 @@ export interface ReportPayload {
 export const communityService = {
   async statistics() {
     const res = await apiClient.get<ApiResponse<CommunityStatsDto>>("/community/statistics");
+    return res.data.data;
+  },
+  async topics(scope: FeedScope) {
+    const res = await apiClient.get<ApiResponse<{ total: number; topics: TopicCount[] }>>("/community/topics", { params: { scope } });
+    return res.data.data;
+  },
+  async trending(limit = 5) {
+    const res = await apiClient.get<ApiResponse<TrendingDto[]>>("/community/trending", { params: { limit } });
     return res.data.data;
   },
   async posts(params: PostsParams) {

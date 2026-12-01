@@ -36,14 +36,14 @@ export function CurrentPlanCard() {
   const cycle = sub.billingCycle;
   const currentPlan = {
     name: sub.plan.name,
-    tags: [{ label: sub.status, tone: "green" as const }],
+    tags: [sub.cancelAtPeriodEnd ? { label: "Cancelling", tone: "gold" as const } : { label: sub.status, tone: "green" as const }],
     description: sub.plan.description,
-    price: money(sub.amount),
-    priceNote: cycle === "yearly" ? "per year" : "per month",
+    price: sub.amount > 0 ? money(sub.amount) : "Free",
+    priceNote: sub.amount <= 0 ? "" : cycle === "yearly" ? "per year" : "per month",
     meta: [
       { label: "Billing cycle", value: cycle === "yearly" ? "Yearly" : "Monthly" },
-      { label: "Status", value: sub.status.charAt(0) + sub.status.slice(1).toLowerCase() },
-      { label: "Next billing date", value: fmtDate(sub.renewalDate) },
+      { label: "Status", value: sub.cancelAtPeriodEnd ? "Cancels at period end" : sub.status.charAt(0) + sub.status.slice(1).toLowerCase() },
+      ...(sub.amount > 0 ? [{ label: sub.cancelAtPeriodEnd ? "Access until" : "Next billing date", value: fmtDate(sub.renewalDate) }] : []),
       { label: "Payment method", value: (sub.paymentMethod || "card").replace(/^./, (c) => c.toUpperCase()) },
     ],
   };
@@ -92,9 +92,11 @@ export function CurrentPlanCard() {
           <Button variant="light" className={btnLight} onClick={() => open("payment")}>
             Update payment method
           </Button>
-          <Button variant="outline-danger" className={`${btn} border-[#d94f59] text-[#d94f59]`} onClick={() => open("cancel")}>
-            Cancel subscription
-          </Button>
+          {!sub.cancelAtPeriodEnd && sub.amount > 0 && (
+            <Button variant="outline-danger" className={`${btn} border-[#d94f59] text-[#d94f59]`} onClick={() => open("cancel")}>
+              Cancel subscription
+            </Button>
+          )}
         </div>
       </div>
     </section>

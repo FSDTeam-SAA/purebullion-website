@@ -3,10 +3,15 @@
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PostCard } from "./PostCard";
+import { FEED_TABS, type FeedTab } from "./data";
 import type { CommunityPostDto } from "@/services/community.service";
 import { PanelError, PanelLoading } from "../../_components/shared/QueryState";
 
 type Props = {
+  tab: FeedTab;
+  onTab: (t: FeedTab) => void;
+  tabCounts: Record<FeedTab, number | undefined>;
+  filtered: boolean;
   posts: CommunityPostDto[];
   loading?: boolean;
   error?: boolean;
@@ -22,7 +27,7 @@ type Props = {
   onDelete: (post: CommunityPostDto) => void;
 };
 
-export function Feed({ posts, loading, error, refreshing, hasMore, loadingMore, onLoadMore, onAdd, onRefresh, onLike, onComment, onReport, onDelete }: Props) {
+export function Feed({ tab, onTab, tabCounts, filtered, posts, loading, error, refreshing, hasMore, loadingMore, onLoadMore, onAdd, onRefresh, onLike, onComment, onReport, onDelete }: Props) {
   return (
     <section className="flex min-w-0 flex-1 flex-col gap-5 overflow-hidden rounded-lg border border-white/10 bg-[#101010] p-4">
       <div className="flex items-center justify-between">
@@ -31,7 +36,25 @@ export function Feed({ posts, loading, error, refreshing, hasMore, loadingMore, 
           Add New Post
         </Button>
       </div>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-4">
+        <div role="tablist" aria-label="Feed" className="flex gap-2 rounded-[6px] bg-[#121719] p-1.5">
+          {FEED_TABS.map((t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={t === tab}
+              type="button"
+              onClick={() => onTab(t)}
+              className={cn(
+                "rounded-[4px] border px-4 py-2 text-[15px] font-medium leading-none",
+                t === tab ? "border-pb-gold text-pb-gold" : "border-transparent text-[#697370] hover:text-pb-text"
+              )}
+            >
+              {t}
+              {tabCounts[t] !== undefined && <span className="ml-1.5 text-[12px] opacity-70">{tabCounts[t]}</span>}
+            </button>
+          ))}
+        </div>
         <button type="button" onClick={onRefresh} className="text-[16px] font-medium leading-[1.2] text-[#c09248] hover:brightness-125">
           Refresh
         </button>
@@ -39,7 +62,15 @@ export function Feed({ posts, loading, error, refreshing, hasMore, loadingMore, 
       <div className={cn("flex flex-col gap-5 transition-opacity", refreshing && "opacity-50")}>
         {loading && <PanelLoading rows={4} />}
         {error && !loading && <PanelError message="Could not load the community feed." onRetry={onRefresh} />}
-        {!loading && !error && posts.length === 0 && <p className="py-10 text-center text-[14px] text-pb-muted">No discussions match these filters.</p>}
+        {!loading && !error && posts.length === 0 && (
+          <p className="py-10 text-center text-[14px] text-pb-muted">
+            {filtered
+              ? "No posts match these filters. Try another topic or reset the filters."
+              : tab === "My posts"
+                ? "You haven't posted yet. Click “Add New Post” to start a discussion."
+                : "No posts yet. Be the first to start a discussion."}
+          </p>
+        )}
         {posts.map((p) => (
           <PostCard
             key={p._id}

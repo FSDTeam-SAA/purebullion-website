@@ -39,11 +39,8 @@ export function CancelSubscriptionModal({ open, onOpenChange }: Props) {
     >
       <div className="text-[12px] font-bold leading-[1.2] text-[#8a9499]">
         <p>
-          Cancelling ends your {planName} plan. You lose signals, the scanner and alerts. Watchlists and community history are kept for 90
-          days.
-        </p>
-        <p className="mt-3">
-          Your founding rate is released when the subscription ends and cannot be reclaimed once the 1,000 spots are filled.
+          Your {planName} plan will not renew. You keep full access until the end of your current billing period, after which you lose
+          signals, the scanner and alerts. Watchlists and community history are kept for 90 days.
         </p>
       </div>
       <div className="flex flex-col gap-2">

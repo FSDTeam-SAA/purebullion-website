@@ -15,7 +15,7 @@ type Props = {
   onAdd: (symbol: string, companyName: string) => void;
 };
 
-type Row = { ticker: string; company: string; change: string; added: boolean };
+type Row = { ticker: string; company: string; change: string | null; added: boolean; note?: string };
 
 export function AddTickerModal({ open, onOpenChange, watched, adding, onAdd }: Props) {
   const [query, setQuery] = useState("");
@@ -30,12 +30,19 @@ export function AddTickerModal({ open, onOpenChange, watched, adding, onAdd }: P
   const searching = debounced.length > 0;
 
   const list: Row[] = searching
-    ? (search.data ?? []).map((u) => ({ ticker: u.symbol, company: u.name, change: u.change, added: watched.has(u.symbol) }))
+    ? (search.data ?? []).map((u) => ({
+        ticker: u.symbol,
+        company: u.name,
+        change: u.change,
+        added: !!u.isAdded || watched.has(u.symbol),
+        note: u.price != null ? `$${u.price.toFixed(2)}` : undefined,
+      }))
     : (suggestions.data ?? []).map((s) => ({
         ticker: s.symbol,
         company: s.name,
         change: s.change,
         added: s.isAdded || watched.has(s.symbol),
+        note: s.reason,
       }));
   const loading = searching ? search.isFetching : suggestions.isLoading;
 
@@ -63,7 +70,7 @@ export function AddTickerModal({ open, onOpenChange, watched, adding, onAdd }: P
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search the covered universe..."
+          placeholder="Search any US stock by ticker or company name..."
           className="h-[44px] rounded-[4px] border-[#293033] bg-[#080b0c] pl-10 text-[14px] text-pb-text placeholder:text-pb-muted focus-visible:ring-pb-gold-dark"
         />
       </div>
@@ -73,7 +80,7 @@ export function AddTickerModal({ open, onOpenChange, watched, adding, onAdd }: P
       </p>
       <ul className="flex flex-col gap-[10px]">
         {list.map((s) => {
-          const up = !s.change.startsWith("-");
+          const up = !s.change?.startsWith("-");
           return (
             <li
               key={s.ticker}
@@ -81,10 +88,11 @@ export function AddTickerModal({ open, onOpenChange, watched, adding, onAdd }: P
             >
               <div className="flex flex-col gap-1">
                 <span className="text-[14px] font-bold leading-[1.2] text-white">{s.ticker}</span>
-                <span className="text-[14px] leading-[1.2] text-pb-muted">{s.company}</span>
+                <span className="max-w-[230px] truncate text-[14px] leading-[1.2] text-pb-muted">{s.company}</span>
+                {s.note && <span className="text-[11px] leading-[1.2] text-pb-gold">{s.note}</span>}
               </div>
               <div className="flex items-center gap-4">
-                <span className={cn("text-[14px]", up ? "text-pb-up" : "text-pb-down")}>{s.change}</span>
+                <span className={cn("text-[14px]", s.change === null ? "text-pb-muted" : up ? "text-pb-up" : "text-pb-down")}>{s.change ?? "—"}</span>
                 <button
                   type="button"
                   disabled={s.added || adding === s.ticker}
@@ -98,7 +106,11 @@ export function AddTickerModal({ open, onOpenChange, watched, adding, onAdd }: P
           );
         })}
         {loading && <li className="py-4 text-center text-[14px] text-pb-muted">Loading…</li>}
-        {!loading && list.length === 0 && <li className="py-4 text-center text-[14px] text-pb-muted">No matches.</li>}
+        {!loading && list.length === 0 && (
+          <li className="py-4 text-center text-[14px] text-pb-muted">
+            {searching ? "No US-listed stock or ETF matches that search." : "No suggestions right now — try searching for a ticker."}
+          </li>
+        )}
       </ul>
     </PbModal>
   );

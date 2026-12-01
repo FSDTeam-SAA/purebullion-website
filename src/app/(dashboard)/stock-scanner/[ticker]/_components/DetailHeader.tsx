@@ -29,9 +29,17 @@ export function DetailHeader({ ticker, d }: { ticker: string; d: ScannerDetail }
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <h1 className="text-[36px] font-semibold leading-[1.2] text-pb-text">{ticker}</h1>
-            <span className="rounded-[4px] border border-pb-up px-2 py-1 text-[16px] leading-[1.2] text-pb-up">{d.badge}</span>
+            {d.badge && (
+              <span
+                className={`rounded-[4px] border px-2 py-1 text-[16px] leading-[1.2] ${
+                  d.badge === "Watch" ? "border-pb-muted text-pb-muted" : d.badge === "Open Signal" ? "border-pb-gold text-pb-gold" : "border-pb-up text-pb-up"
+                }`}
+              >
+                {d.badge}
+              </span>
+            )}
           </div>
-          <p className="text-[12px] leading-[1.2] text-pb-muted">{d.companyName} · {d.sector}</p>
+          <p className="text-[12px] leading-[1.2] text-pb-muted">{[d.companyName, d.sector].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
 

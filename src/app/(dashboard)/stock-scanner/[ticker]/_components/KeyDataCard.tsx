@@ -6,6 +6,12 @@ export function KeyDataCard({ d }: { d: ScannerDetail }) {
   const KEY_DATA = [
     { label: "Market Cap", value: k.marketCap },
     { label: "Volume", value: k.volume },
+    { label: "Avg Volume", value: k.avgVolume },
+    { label: "Day Range", value: k.dayRange },
+    { label: "52-Week Range", value: k.fiftyTwoWeekRange },
+    { label: "P/E Ratio", value: k.peRatio },
+    { label: "Dividend Yield", value: k.dividendYield },
+    { label: "Beta", value: k.beta },
     { label: "Momentum", value: k.momentum },
     { label: "Liquidity", value: k.liquidity },
     { label: "Risk", value: k.risk },
@@ -17,9 +23,9 @@ export function KeyDataCard({ d }: { d: ScannerDetail }) {
       <CardHeader title="Key data" />
       <dl className="p-2">
         {KEY_DATA.map((x) => (
-          <div key={x.label} className="flex h-[46px] items-center justify-between px-4">
-            <dt className="text-[20px] text-pb-muted">{x.label}</dt>
-            <dd className="text-[20px] font-bold text-pb-text">{x.value}</dd>
+          <div key={x.label} className="flex min-h-[42px] items-center justify-between gap-4 px-4">
+            <dt className="text-[18px] text-pb-muted">{x.label}</dt>
+            <dd className="text-right text-[18px] font-bold text-pb-text">{x.value ?? "—"}</dd>
           </div>
         ))}
       </dl>

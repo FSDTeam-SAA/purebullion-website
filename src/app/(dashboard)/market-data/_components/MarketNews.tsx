@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { PanelEmpty, PanelError, PanelLoading } from "../../_components/shared/QueryState";
 import { timeAgo } from "@/lib/format";
 import { useMarketNews } from "@/hooks/useMarketData";
@@ -13,11 +12,12 @@ export function MarketNews() {
       <h2 className="text-[24px] font-semibold leading-[1.2] text-white">Market News</h2>
       {isLoading && <PanelLoading rows={3} />}
       {isError && <PanelError onRetry={() => refetch()} />}
-      {!isLoading && !isError && news.length === 0 && <PanelEmpty />}
-      {news.map((n) => (
-        <a key={n.id} href={n.url} target="_blank" rel="noopener noreferrer">
-        <article className="flex items-center gap-6 rounded-[8px] bg-[#121719]">
-          <Image src={n.imageUrl || "/images/market-data/news-1.png"} alt="" width={141} height={106} unoptimized className="h-[106px] w-[141px] shrink-0 rounded-[8px] object-cover" />
+      {!isLoading && !isError && news.length === 0 && <PanelEmpty>No market news available right now.</PanelEmpty>}
+      {news.map((n) => {
+        const Wrapper = n.url ? "a" : "div";
+        return (
+        <Wrapper key={n.id} {...(n.url ? { href: n.url, target: "_blank", rel: "noopener noreferrer" } : {})}>
+        <article className="flex items-center gap-6 rounded-[8px] bg-[#121719] px-5 py-4">
           <div className="flex min-w-0 flex-col gap-4">
             <p className="text-[18px] font-semibold leading-[1.2] text-pb-text">{n.title}</p>
             <p className="flex items-center gap-2 text-[14px] font-medium text-pb-muted">
@@ -25,8 +25,10 @@ export function MarketNews() {
             </p>
           </div>
         </article>
-        </a>
-      ))}
+        </Wrapper>
+        );
+      })}
     </section>
   );
 }
+
