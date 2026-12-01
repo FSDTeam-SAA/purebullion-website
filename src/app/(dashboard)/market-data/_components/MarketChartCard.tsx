@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { PanelEmpty, PanelError, PanelLoading } from "../../_components/shared/QueryState";
 import { fmtNumber, fmtPct } from "@/lib/format";
 import { useChart, useIndices } from "@/hooks/useMarketData";
-import { indexSymbol, indexTabs, rangeConfig, rangeTabs, type IndexName, type RangeName } from "./data";
+import { indexSymbols, indexTabs, rangeConfig, rangeTabs, type IndexName, type RangeName } from "./data";
 
 function tickLabel(datetime: string, range: RangeName) {
   const d = new Date(datetime.replace(" ", "T"));
@@ -21,11 +21,12 @@ export function MarketChartCard() {
   const [index, setIndex] = useState<IndexName>("S&P 500");
   const [range, setRange] = useState<RangeName>("1D");
   const [full, setFull] = useState(false);
-  const symbol = indexSymbol[index];
   const { interval, outputsize } = rangeConfig[range];
   const indices = useIndices();
+  const candidates = indexSymbols[index];
+  const quote = indices.data?.find((i) => candidates.includes(i.symbol) || (i.indexSymbol ? candidates.includes(i.indexSymbol) : false));
+  const symbol = quote?.symbol ?? candidates[candidates.length - 1];
   const chart = useChart(symbol, interval, outputsize);
-  const quote = indices.data?.find((i) => i.symbol === symbol);
   const prevClose = quote?.previousClose ?? 0;
   const down = (quote?.percentChange ?? 0) < 0;
   const color = down ? "#EF4444" : "#20A978";
@@ -82,8 +83,8 @@ export function MarketChartCard() {
 
         <div className="mt-6 flex items-center justify-between">
           <div className="flex items-end gap-4">
-            <span className="text-[34px] font-bold leading-none text-pb-text">{quote ? fmtNumber(quote.price) : "—"}</span>
-            <span className={cn("pb-1 text-[16px] font-medium", down ? "text-pb-down" : "text-pb-up")}>{quote ? `${quote.change >= 0 ? "+" : "−"}${fmtNumber(Math.abs(quote.change))} (${fmtPct(quote.percentChange)})` : ""}</span>
+            <span className="text-[34px] font-bold leading-none text-pb-text">{quote?.price != null ? fmtNumber(quote.price) : "—"}</span>
+            <span className={cn("pb-1 text-[16px] font-medium", down ? "text-pb-down" : "text-pb-up")}>{quote && quote.change != null && quote.percentChange != null ? `${quote.change >= 0 ? "+" : "−"}${fmtNumber(Math.abs(quote.change))} (${fmtPct(quote.percentChange)})` : ""}</span>
           </div>
           <div className="flex items-center gap-1 rounded-[6px] bg-[#1B2227] p-1">
             {rangeTabs.map((r) => (
@@ -108,7 +109,7 @@ export function MarketChartCard() {
           ) : chart.isError ? (
             <PanelError onRetry={() => chart.refetch()} />
           ) : data.length === 0 ? (
-            <PanelEmpty />
+            <PanelEmpty>Chart data is unavailable for this range.</PanelEmpty>
           ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data} margin={{ top: 8, right: 70, left: 0, bottom: 0 }}>

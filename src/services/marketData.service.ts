@@ -4,6 +4,8 @@ import type { ApiResponse } from "@/types/auth.types";
 export interface MarketIndex {
   symbol: string;
   label: string;
+  isProxy?: boolean;
+  indexSymbol?: string;
   name?: string;
   price: number;
   open?: number;
@@ -54,6 +56,29 @@ export interface EarningsItem {
   time: string;
   epsEstimate: string | null;
   epsActual: string | null;
+  status?: "upcoming" | "reported";
+}
+
+export interface MarketBreadth {
+  advancing: number;
+  declining: number;
+  unchanged: number;
+  total: number;
+  universeSize: number;
+  universe: string;
+}
+
+export interface SectorPerf {
+  symbol: string;
+  name: string;
+  price: number | null;
+  percentChange: number;
+}
+
+export interface Timed<T> {
+  data: T;
+  asOf?: string;
+  stale?: boolean;
 }
 
 export interface Candle {
@@ -78,7 +103,7 @@ export type ChartInterval = "1min" | "5min" | "15min" | "30min" | "1h" | "2h" | 
 export const marketDataService = {
   async getIndices() {
     const { data } = await apiClient.get<ApiResponse<MarketIndex[]>>("/market-data/indices");
-    return data.data;
+    return data.data ?? [];
   },
   async getMarketState() {
     const { data } = await apiClient.get<ApiResponse<MarketState[]>>("/market-data/market-state");
@@ -99,6 +124,14 @@ export const marketDataService = {
       params: { outputsize, ...(symbol ? { symbol } : {}) },
     });
     return data.data;
+  },
+  async getBreadth(): Promise<Timed<MarketBreadth | null>> {
+    const { data } = await apiClient.get<ApiResponse<MarketBreadth | null> & { asOf?: string; stale?: boolean }>("/market-data/breadth");
+    return { data: data.data ?? null, asOf: data.asOf, stale: data.stale };
+  },
+  async getSectors(): Promise<Timed<SectorPerf[]>> {
+    const { data } = await apiClient.get<ApiResponse<SectorPerf[] | null> & { asOf?: string; stale?: boolean }>("/market-data/sectors");
+    return { data: data.data ?? [], asOf: data.asOf, stale: data.stale };
   },
   async getChart(symbol: string, interval: ChartInterval = "1day", outputsize = 90) {
     const { data } = await apiClient.get<ApiResponse<ChartData>>(`/market-data/chart/${encodeURIComponent(symbol)}`, {

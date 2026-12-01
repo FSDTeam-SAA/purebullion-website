@@ -20,7 +20,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { name: "Market Data", href: "/market-data", icon: "market-data" },
       { name: "Stock Scanner", href: "/stock-scanner", icon: "stock-scanner" },
-      { name: "Signals", href: "/signals", icon: "signals", badge: "01" },
+      { name: "Signals", href: "/signals", icon: "signals" },
       { name: "Watchlist", href: "/watchlist", icon: "watchlist" },
       { name: "AI Assistant", href: "/ai-assistant", icon: "ai-assistant" },
     ],
@@ -34,7 +34,7 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   {
     title: "ACTIVITY",
-    items: [{ name: "Alerts", href: "/alerts", icon: "alerts", badge: "01" }],
+    items: [{ name: "Alerts", href: "/alerts", icon: "alerts" }],
   },
   {
     title: "ACCOUNTS",
@@ -44,9 +44,6 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ];
-
-export const GREETING_SUBTITLE =
-  "Five signals open · three setups approaching trigger · one closed since your last visit";
 
 export type PageHeading = { title: string; subtitle: string };
 
@@ -60,7 +57,7 @@ export const PAGE_HEADINGS: { match: (path: string) => boolean; heading: PageHea
     match: (p) => p === "/stock-scanner",
     heading: {
       title: "Stock scanner",
-      subtitle: "512 securities screened continuously — 502 S&P 500 constituents and 10 liquid ETFs",
+      subtitle: "Live signals matched against real-time market data and your filters",
     },
   },
   {

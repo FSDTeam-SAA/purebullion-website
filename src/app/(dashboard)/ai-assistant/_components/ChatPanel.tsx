@@ -3,20 +3,21 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { MessageView, type Message } from "./ChatMessages";
-import { CANNED_REPLY, suggestedPrompts } from "./data";
+import { suggestedPrompts } from "./data";
+import { chatService, type ChatCard } from "@/services/chat.service";
+import { getErrorMessage } from "@/services/apiClient";
 
-const initial: Message[] = [
-  { id: "u1", role: "user", text: "Why is Microsoft moving today?", time: "Tue, Sep 15 at 2:58 PM", label: true },
-  { id: "a1", role: "ai", kind: "brief" },
-  { id: "u2", role: "user", text: "What are the major risks in this sector?" },
-  { id: "a2", role: "ai", kind: "loading" },
-];
+type Props = {
+  resetKey: number;
+  onAsked: (q: string) => void;
+  onResult: (sources: string[], cards: ChatCard[]) => void;
+};
 
-export function ChatPanel({ resetKey }: { resetKey: number }) {
-  const [messages, setMessages] = useState<Message[]>(initial);
+export function ChatPanel({ resetKey, onAsked, onResult }: Props) {
+  const [messages, setMessages] = useState<Message[]>([]);
   const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
     if (resetKey > 0) setMessages([]);
@@ -27,18 +28,23 @@ export function ChatPanel({ resetKey }: { resetKey: number }) {
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  function send(text: string) {
+  async function send(text: string) {
     const t = text.trim();
-    if (!t) return;
+    if (!t || busy) return;
     const id = String(Date.now());
-    setMessages((m) => [...m.filter((x) => !(x.role === "ai" && x.kind === "loading")), { id: `u${id}`, role: "user", text: t }, { id: `l${id}`, role: "ai", kind: "loading" }]);
+    setMessages((m) => [...m, { id: `u${id}`, role: "user", text: t }, { id: `l${id}`, role: "ai", kind: "loading" }]);
     setValue("");
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setMessages((m) => m.map((x) => (x.id === `l${id}` ? { id: `r${id}`, role: "ai", kind: "text", text: CANNED_REPLY } : x)));
-    }, 1600);
+    setBusy(true);
+    onAsked(t);
+    try {
+      const r = await chatService.send(t);
+      setMessages((m) => m.map((x) => (x.id === `l${id}` ? { id: `r${id}`, role: "ai", kind: "text", text: r.reply } : x)));
+      onResult(r.sources, r.cards);
+    } catch (e) {
+      setMessages((m) => m.map((x) => (x.id === `l${id}` ? { id: `e${id}`, role: "ai", kind: "text", text: getErrorMessage(e), error: true } : x)));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -63,6 +69,11 @@ export function ChatPanel({ resetKey }: { resetKey: number }) {
 
       <div className="flex min-h-0 flex-1 flex-col p-4">
         <div ref={scrollRef} className="pb-scroll flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto border-b border-pb-muted pb-2">
+          {messages.length === 0 && (
+            <p className="m-auto max-w-[420px] text-center text-[14px] text-pb-muted">
+              Ask about a stock, ETF, sector, signal or today&apos;s market. Answers use live Pure Bullion data.
+            </p>
+          )}
           {messages.map((m) => (
             <MessageView key={m.id} m={m} />
           ))}
@@ -70,7 +81,7 @@ export function ChatPanel({ resetKey }: { resetKey: number }) {
         <div className="flex flex-col gap-4 py-4">
           <div className="flex flex-wrap items-center gap-4">
             {suggestedPrompts.map((p) => (
-              <button key={p} type="button" onClick={() => send(p)} className="rounded-lg bg-pb-surface p-2 text-[11px] font-bold tracking-[0.6px] text-[#657282]">
+              <button key={p} type="button" disabled={busy} onClick={() => send(p)} className="rounded-lg bg-pb-surface p-2 text-[11px] font-bold tracking-[0.6px] text-[#657282] disabled:opacity-50">
                 {p}
               </button>
             ))}
@@ -92,7 +103,7 @@ export function ChatPanel({ resetKey }: { resetKey: number }) {
             <button type="button" aria-label="Voice input" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[rgba(241,244,243,0.2)]">
               <Image src="/icons/ai-assistant/mic.svg" alt="" width={24} height={24} />
             </button>
-            <button type="submit" aria-label="Send" className="gold-gradient-btn flex size-10 shrink-0 items-center justify-center rounded-full">
+            <button type="submit" disabled={busy || !value.trim()} aria-label="Send" className="gold-gradient-btn flex size-10 shrink-0 items-center justify-center rounded-full disabled:opacity-50">
               <Image src="/icons/ai-assistant/send.svg" alt="" width={24} height={24} />
             </button>
           </form>

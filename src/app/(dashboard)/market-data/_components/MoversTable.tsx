@@ -21,7 +21,7 @@ export function MoversTable({ title, kind }: { title: string; kind: MoverKind })
         ) : isError ? (
           <PanelError onRetry={() => refetch()} />
         ) : rows.length === 0 ? (
-          <PanelEmpty />
+          <PanelEmpty>Movers are temporarily unavailable.</PanelEmpty>
         ) : (
         <Table>
           <TableHeader>

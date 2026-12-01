@@ -10,11 +10,9 @@ type SparklineProps = {
   fill?: boolean;
 };
 
-const UP = [8, 10, 7, 12, 9, 14, 11, 16, 13, 18, 15, 22, 20, 28, 24, 34];
-const DOWN = [8, 7, 10, 8, 12, 9, 14, 12, 16, 14, 18, 20, 17, 26, 24, 34];
-
 export function Sparkline({ data, trend = "up", width = 190, height = 68, className, fill = false }: SparklineProps) {
-  const values = data ?? (trend === "up" ? UP : DOWN);
+  const values = (data ?? []).filter((v) => typeof v === "number" && isFinite(v));
+  if (values.length < 2) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const step = width / (values.length - 1);

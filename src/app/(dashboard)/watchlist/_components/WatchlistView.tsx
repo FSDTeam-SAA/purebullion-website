@@ -29,7 +29,7 @@ export function WatchlistView() {
   const summary = [
     { label: "Tickers tracked", value: s ? String(s.tickersTracked) : "—" },
     { label: "With open signals", value: s ? String(s.withOpenSignals) : "—" },
-    { label: "Up today", value: s ? String(s.upToday) : "—" },
+    { label: "Up today", value: s ? `${s.upToday} of ${s.tickersTracked}` : "—" },
     { label: "Average move", value: s?.averageMove ?? "—" },
   ];
 
@@ -38,7 +38,7 @@ export function WatchlistView() {
       <TitleRow
         limitInfo={s?.limitInfo ?? "Loading…"}
         onAdd={() => setOpen(true)}
-        onExport={() => exporter.mutate("csv")}
+        onExport={() => exporter.mutate()}
         exporting={exporter.isPending}
       />
       <div className="grid grid-cols-2 gap-6 xl:grid-cols-4">

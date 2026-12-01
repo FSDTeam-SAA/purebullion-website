@@ -28,12 +28,13 @@ export interface UserSubscription {
   billingCycle: BillingCycle;
   amount: number;
   currency: string;
-  status: "ACTIVE" | "SUSPENDED" | "EXPIRED" | "CANCELLED";
+  status: "PENDING" | "ACTIVE" | "SUSPENDED" | "EXPIRED" | "CANCELLED";
   startDate: string;
   renewalDate: string;
   endDate: string;
   cancelledAt?: string | null;
   autoRenew: boolean;
+  cancelAtPeriodEnd?: boolean;
   paymentStatus: string;
   paymentMethod?: string;
   invoiceNumber?: string;
@@ -47,6 +48,17 @@ export interface MySubscription {
   lastSubscription?: UserSubscription | null;
   features?: PlanFeatures;
   benefits?: string[];
+  cancelAtPeriodEnd?: boolean;
+  isFoundingMember?: boolean;
+  foundingMemberNumber?: number | null;
+  foundingSpotsClaimed?: number;
+  foundingSpotsTotal?: number;
+}
+
+export interface SubscribeResult {
+  subscription: UserSubscription;
+  requiresPayment?: boolean;
+  checkoutUrl?: string;
 }
 
 export interface BillingItem {
@@ -93,7 +105,7 @@ export const subscriptionService = {
     return r.data.data;
   },
   async subscribe(payload: { planId: string; billingCycle: BillingCycle; paymentMethod?: string }) {
-    const r = await apiClient.post<ApiResponse<{ subscription: UserSubscription }>>("/subscription/subscribe", payload);
+    const r = await apiClient.post<ApiResponse<SubscribeResult>>("/subscription/subscribe", payload);
     return r.data;
   },
   async cancel() {

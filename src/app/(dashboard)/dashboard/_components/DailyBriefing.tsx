@@ -5,21 +5,23 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useDashboardOverview } from "@/hooks/useDashboard";
+import { timeAgo } from "@/lib/format";
 
 export function DailyBriefing() {
-  const { data } = useDashboardOverview();
+  const { data, isLoading } = useDashboardOverview();
   const b = data?.dailyBriefing;
+  const chips: { label: string; value: string; tone: "green" | "red" }[] = b
+    ? [
+        b.breadth ? { label: "Breadth", value: b.breadth, tone: "green" as const } : null,
+        b.sectorLeader ? { label: "Sector leader", value: b.sectorLeader, tone: "green" as const } : null,
+        b.laggard ? { label: "Laggard", value: b.laggard, tone: "red" as const } : null,
+      ].filter((c): c is { label: string; value: string; tone: "green" | "red" } => c !== null)
+    : [];
   const briefing = {
-    updated: b?.updated ?? "Loading…",
-    title: b?.headline ?? "",
-    body: b?.body ?? "",
-    chips: b
-      ? ([
-          { label: "Breadth", value: b.breadth, tone: "green" },
-          { label: "Sector leader", value: b.sectorLeader, tone: "green" },
-          { label: "Laggard", value: b.laggard, tone: "red" },
-        ] as const)
-      : ([] as const),
+    updated: isLoading ? "Loading…" : b?.updatedAt ? `Updated ${timeAgo(b.updatedAt) || "recently"}` : "Unavailable",
+    title: b?.headline ?? (isLoading ? "" : "Briefing unavailable"),
+    body: b?.body ?? (isLoading ? "" : "Live market data is not available right now. Please check back shortly."),
+    chips,
   };
   return (
     <section className="relative flex min-h-[352px] min-w-0 flex-col overflow-hidden border border-[#cbd5e1]">

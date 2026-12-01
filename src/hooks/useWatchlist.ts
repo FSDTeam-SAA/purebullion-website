@@ -64,7 +64,8 @@ export function useRemoveTicker() {
 
 export function useExportWatchlist() {
   return useMutation({
-    mutationFn: watchlistService.exportFile,
+    mutationFn: watchlistService.exportPdf,
+    onSuccess: () => toast.success("Watchlist report downloaded"),
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 }

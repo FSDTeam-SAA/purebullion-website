@@ -6,13 +6,22 @@ import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUnreadAlertsCount } from "@/hooks/useAlerts";
+import { useSignalStats } from "@/hooks/useSignals";
 import { useCurrentUser } from "@/hooks/useProfile";
 import { UserAvatar } from "../shared/UserAvatar";
 import { NAV_SECTIONS, type NavItem } from "../../_lib/nav";
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const { count: unread } = useUnreadAlertsCount();
-  const badge = item.href === "/alerts" ? (unread > 0 ? String(unread) : undefined) : item.badge;
+  const { data: signalStats } = useSignalStats("all");
+  const newSignals = signalStats?.counts.new ?? 0;
+  // Badges are live counts: unread alerts, and signals published in the last 24 hours.
+  const badge =
+    item.href === "/alerts"
+      ? unread > 0 ? String(unread) : undefined
+      : item.href === "/signals"
+        ? newSignals > 0 ? String(newSignals) : undefined
+        : item.badge;
   return (
     <Link
       href={item.href}

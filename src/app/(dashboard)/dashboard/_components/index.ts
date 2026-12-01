@@ -6,3 +6,4 @@ export { OpenSignals } from "./OpenSignals";
 export { NewSignals } from "./NewSignals";
 export { WatchlistMovement } from "./WatchlistMovement";
 export { RecentlyClosed } from "./RecentlyClosed";
+export { StatusLine } from "./StatusLine";

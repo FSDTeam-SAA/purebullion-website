@@ -1,5 +1,9 @@
 export type Topic = "All discussions" | "Signals" | "Education" | "Market discussion" | "Platform help";
 export type SortKey = "Trending" | "Newest" | "Most replies";
+export type FeedTab = "Public posts" | "My posts";
+export const FEED_TABS: FeedTab[] = ["Public posts", "My posts"];
+export const TAB_SCOPE = { "Public posts": "public", "My posts": "mine" } as const;
+export const DEFAULT_SORT: SortKey = "Newest";
 
 export const TOPICS: Topic[] = ["All discussions", "Signals", "Education", "Market discussion", "Platform help"];
 export const SORTS: SortKey[] = ["Trending", "Newest", "Most replies"];

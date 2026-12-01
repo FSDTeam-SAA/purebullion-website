@@ -6,12 +6,11 @@ import { PanelError, PanelLoading } from "../../_components/shared/QueryState";
 import { useNewsList } from "@/hooks/useNews";
 import { ArticleRow } from "./ArticleRow";
 import { NewsToolbar } from "./NewsToolbar";
-import { PAGE_SIZE, categoryId, pageList, type Category } from "./data";
+import { PAGE_SIZE, pageList } from "./data";
 
 export function NewsResearchView() {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [active, setActive] = useState<Category>("All News");
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -19,10 +18,9 @@ export function NewsResearchView() {
     return () => clearTimeout(t);
   }, [query]);
 
-  useEffect(() => setPage(1), [debounced, active]);
+  useEffect(() => setPage(1), [debounced]);
 
-  const { data, isLoading, isError, refetch } = useNewsList({
-    category: categoryId[active],
+  const { data, isLoading, isError, error, refetch } = useNewsList({
     search: debounced || undefined,
     page,
     limit: PAGE_SIZE,
@@ -36,16 +34,16 @@ export function NewsResearchView() {
     <div className="flex flex-col gap-6 p-6">
       <div className="flex flex-col gap-4">
         <h1 className="text-[20px] font-bold leading-[1.2] text-pb-text">News &amp; Research</h1>
-        <p className="text-[12px] leading-[1.2] text-pb-muted">Desk publications on a fixed schedule, plus company news for covered names</p>
+        <p className="text-[12px] leading-[1.2] text-pb-muted">Live company news and press releases from major US companies · search by headline, source or ticker</p>
       </div>
-      <NewsToolbar query={query} onQuery={setQuery} active={active} onActive={setActive} />
+      <NewsToolbar query={query} onQuery={setQuery} />
       <div className="flex flex-col gap-5 overflow-hidden rounded-lg border border-white/10 bg-[#101010] p-4">
         {isLoading ? (
           <PanelLoading rows={5} />
         ) : isError ? (
-          <PanelError message={undefined} onRetry={() => refetch()} />
+          <PanelError message={(error as Error | null)?.message} onRetry={() => refetch()} />
         ) : articles.length === 0 ? (
-          <p className="py-16 text-center text-[16px] text-pb-muted">No articles match your filters.</p>
+          <p className="py-16 text-center text-[16px] text-pb-muted">No news matches your search.</p>
         ) : (
           articles.map((a) => <ArticleRow key={a._id} a={a} />)
         )}

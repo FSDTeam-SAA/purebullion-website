@@ -9,7 +9,7 @@ import type { WatchlistItem, WatchlistPage } from "@/services/watchlist.service"
 import { cn } from "@/lib/utils";
 import { TABS, type Tab } from "./data";
 
-const COLS = ["Ticker", "Company Name", "Price", "Daily Change", "30 day", "Volume", "Market Condition", "Signal Setup", "Action"];
+const COLS = ["Ticker", "Company Name", "Price", "Daily Change", "30 day", "Volume", "Momentum", "Signal Setup", "Action"];
 
 type Props = {
   rows: WatchlistItem[];
@@ -26,7 +26,19 @@ type Props = {
   removing?: string;
 };
 
-const signalTone = (s: string) => (s === "Sell" ? "red" : s === "Hold" ? "gray" : s === "Open Signal" ? "gold" : "green");
+const signalTone = (s: string) => (s === "New Signal" || s === "Candidate" ? "green" : s === "Open Signal" ? "gold" : "gray");
+const momentumTone = (s: string) => (s === "Strong" ? "green" : s === "Weak" ? "red" : "gray");
+
+const TAB_HINT: Record<string, string> = {
+  All: "Every ticker you track",
+  "With signal": "Tickers that have a published PureBullion signal",
+  Movers: "Tickers up or down 2% or more today",
+};
+const EMPTY: Record<string, string> = {
+  All: "Your watchlist is empty. Click “Add Ticker” to start tracking.",
+  "With signal": "None of your tickers has a published signal right now.",
+  Movers: "No ticker is up or down 2% or more today.",
+};
 
 function pageList(total: number, current: number): (number | "...")[] {
   if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
@@ -60,6 +72,7 @@ export function ResultsTable({
               role="tab"
               aria-selected={t === tab}
               type="button"
+              title={TAB_HINT[t]}
               onClick={() => onTabChange(t)}
               className={cn(
                 "rounded-[4px] border px-[9px] py-[5px] text-[16px] leading-[19px]",
@@ -85,26 +98,38 @@ export function ResultsTable({
           </thead>
           <tbody>
             {visible.map((r) => {
-              const up = r.isPositive;
+              const up = r.isPositive !== false;
               return (
                 <tr key={r.ticker} className="h-[74px] text-[16px] text-pb-text">
-                  <td className="px-4 text-left">{r.ticker}</td>
-                  <td className="px-4 text-center">{r.companyName}</td>
-                  <td className="px-4 text-center">{r.price}</td>
-                  <td className="px-4 text-center">{r.dailyChange}</td>
+                  <td className="px-4 text-left font-medium"><Link href={`/stock-scanner/${r.ticker}`} className="hover:text-pb-gold">{r.ticker}</Link></td>
+                  <td className="truncate px-4 text-center">{r.companyName}</td>
+                  <td className="px-4 text-center">{r.price ?? "—"}</td>
+                  <td className={cn("px-4 text-center", r.isPositive === null ? "" : r.isPositive ? "text-pb-up" : "text-pb-down")}>{r.dailyChange ?? "—"}</td>
                   <td className="px-4">
-                    <Sparkline data={r.sparkline} trend={up ? "up" : "down"} width={127} height={48} className="mx-auto h-12 w-[127px]" />
+                    {r.sparkline && r.sparkline.length > 1 ? (
+                      <Sparkline data={r.sparkline} trend={up ? "up" : "down"} width={127} height={48} className="mx-auto h-12 w-[127px]" />
+                    ) : (
+                      <span className="block text-center text-pb-muted">—</span>
+                    )}
                   </td>
-                  <td className="px-4 text-center">{r.volume}</td>
+                  <td className="px-4 text-center">{r.volume ?? "—"}</td>
                   <td className="px-4 text-center">
-                    <StatusPill tone={r.marketCondition === "Risk Off" ? "red" : "green"} className="rounded-[4px] px-[9px] py-[5px] text-[16px] leading-[19px]">
-                      {r.marketCondition}
-                    </StatusPill>
+                    {r.momentum ? (
+                      <StatusPill tone={momentumTone(r.momentum)} className="rounded-[4px] px-[9px] py-[5px] text-[16px] leading-[19px]">
+                        {r.momentum}
+                      </StatusPill>
+                    ) : (
+                      <span className="text-pb-muted">—</span>
+                    )}
                   </td>
                   <td className="px-4 text-center">
-                    <StatusPill tone={signalTone(r.signalSetup)} className="rounded-[4px] px-[9px] py-[5px] text-[16px] leading-[19px]">
-                      {r.signalSetup}
-                    </StatusPill>
+                    {r.signalSetup ? (
+                      <StatusPill tone={signalTone(r.signalSetup)} className="rounded-[4px] px-[9px] py-[5px] text-[16px] leading-[19px]">
+                        {r.signalSetup}
+                      </StatusPill>
+                    ) : (
+                      <span className="text-pb-muted">—</span>
+                    )}
                   </td>
                   <td className="px-4 text-center">
                     <Link
@@ -133,7 +158,7 @@ export function ResultsTable({
         {error && <PanelError message={error} onRetry={onRetry} />}
         {!isLoading && !error && visible.length === 0 && (
           <p className="py-10 text-center text-pb-muted">
-            {tab === "All" ? "Your watchlist is empty. Click “Add Ticker” to start tracking." : "No tickers match this filter."}
+            {EMPTY[tab]}
           </p>
         )}
       </div>

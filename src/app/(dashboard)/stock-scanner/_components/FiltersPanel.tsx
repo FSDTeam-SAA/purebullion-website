@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChipGroup } from "./ChipGroup";
 import { StopDistanceSlider } from "./StopDistanceSlider";
-import { ENTRY_GROUP, EXIT_GROUP, FILTER_GROUPS, RISK_REWARD_OPTIONS, type FilterGroup, type FilterState } from "./data";
+import { ENTRY_GROUP, FILTER_GROUPS, RISK_REWARD_OPTIONS, type FilterGroup, type FilterState } from "./data";
 
 const divider = <div className="h-px w-full bg-[#1b2227]" />;
 
@@ -14,7 +14,7 @@ type Props = { value: FilterState; onChange: (v: FilterState) => void; onApply: 
 
 export function FiltersPanel({ value, onChange, onApply }: Props) {
   const upper = FILTER_GROUPS;
-  const lower = [ENTRY_GROUP, EXIT_GROUP];
+  const lower = [ENTRY_GROUP];
   const { sel, stop, rr } = value;
 
   const count = useMemo(() => Object.values(sel).reduce((n, v) => n + v.length, 0) + 1, [sel]);

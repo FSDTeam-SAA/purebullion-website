@@ -6,15 +6,15 @@ import Image from "next/image";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PanelEmpty, PanelError, PanelLoading, SideTag, StatusPill, TablePagination } from "../../_components/shared";
 import { useSignalList } from "@/hooks/useSignals";
-import { fmtDate, fmtPct, fmtPrice } from "@/lib/format";
+import { closeReasonLabel, fmtDate, fmtPct, fmtPrice } from "@/lib/format";
 import { buildPages, pageRange } from "@/lib/pagination";
 import { useSignalsFilters } from "./SignalsFilterContext";
 
 const COLS = ["ID", "Signal", "", "Entry", "Target", "Stop", "Last / exit", "Return", "R:R", "STATUS", "DATE", "Action"];
 
 export function AllSignalsTable() {
-  const { side, asset, page, setPage } = useSignalsFilters();
-  const { data, isLoading, isError, error, refetch } = useSignalList({ status: "all", type: side, assetType: asset, page, limit: 9 });
+  const { side, asset, period, page, setPage } = useSignalsFilters();
+  const { data, isLoading, isError, error, refetch } = useSignalList({ status: "all", type: side, assetType: asset, period, page, limit: 9 });
   const rows = data?.signals ?? [];
   const meta = data?.meta;
   const totalPages = meta?.totalPages ?? 1;
@@ -25,7 +25,7 @@ export function AllSignalsTable() {
           <Image src="/icons/nav/signals.svg" alt="" width={20} height={20} />
           <h2 className="text-[24px] font-normal text-pb-text">All Signals</h2>
         </div>
-        <span className="text-[12px] text-pb-gold underline">{meta?.total ?? 0} total</span>
+        <span className="text-[12px] text-pb-gold">{meta?.total ?? 0} total</span>
       </header>
       <Table>
         <TableHeader>
@@ -45,17 +45,17 @@ export function AllSignalsTable() {
               <TableCell>
                 <div className="flex items-center gap-8">
                   <span className="w-[56px] text-[16px] text-pb-text">{r.symbol}</span>
-                  <span className="max-w-[140px] truncate text-[16px] text-pb-muted">{r.companyName}</span>
+                  <span className="max-w-[140px] truncate text-[16px] text-pb-muted">{r.companyName ?? ""}</span>
                 </div>
               </TableCell>
-              {[fmtPrice(r.entry), fmtPrice(r.target), fmtPrice(r.stopLoss), fmtPrice(r.lastExit ?? r.currentPrice)].map((v, k) => (
+              {[fmtPrice(r.entry), fmtPrice(r.target), fmtPrice(r.stopLoss), fmtPrice(r.status === "CLOSED" ? r.lastExit : r.currentPrice)].map((v, k) => (
                 <TableCell key={k} className="text-center text-[16px] text-pb-text">{v}</TableCell>
               ))}
-              <TableCell className="text-center text-[14px] text-pb-muted">{fmtPct(r.returnPct)}</TableCell>
+              <TableCell className={`text-center text-[14px] ${typeof r.returnPct !== "number" ? "text-pb-muted" : r.returnPct >= 0 ? "text-pb-up" : "text-pb-down"}`}>{fmtPct(r.returnPct)}</TableCell>
               <TableCell className="text-center text-[16px] text-pb-muted">{r.riskReward ?? "—"}</TableCell>
               <TableCell className="text-center">
                 <StatusPill tone={r.status !== "CLOSED" ? "green" : "gray"} className={r.status !== "CLOSED" ? "border-transparent bg-[#E8FFF6] px-3 py-1 text-[14px] text-[#007A55]" : "border-transparent bg-[#F1F5F9] px-3 py-1 text-[14px] text-[#475569]"}>
-                  {r.status === "CLOSED" ? "Closed" : "Active"}
+                  {r.status === "CLOSED" ? closeReasonLabel(r.closeReason) : "Active"}
                 </StatusPill>
               </TableCell>
               <TableCell className="text-center text-[16px] text-pb-text">{fmtDate(r.openedAt)}</TableCell>
@@ -70,7 +70,7 @@ export function AllSignalsTable() {
       </Table>
       {isLoading && <PanelLoading rows={5} />}
       {isError && <PanelError message={(error as Error)?.message} onRetry={() => refetch()} />}
-      {!isLoading && !isError && rows.length === 0 && <PanelEmpty>No signals found.</PanelEmpty>}
+      {!isLoading && !isError && rows.length === 0 && <PanelEmpty>No signals have been published in this period yet. Try a longer date range.</PanelEmpty>}
       <TablePagination
         page={page}
         pages={buildPages(page, totalPages)}
