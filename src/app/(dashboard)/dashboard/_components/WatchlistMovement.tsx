@@ -35,15 +35,15 @@ export function WatchlistMovement() {
               <TableCell className={`${cell} text-left`}>
                 <div className="flex items-center justify-between gap-6">
                   <span className="font-medium text-pb-text">{r.symbol}</span>
-                  <span>{r.companyName}</span>
+                  <span>{r.companyName ?? ""}</span>
                 </div>
               </TableCell>
               <TableCell className={cell}>{fmtPrice(r.price)}</TableCell>
-              <TableCell className={cell}>{r.change}</TableCell>
+              <TableCell className={cell}>{r.change ?? "—"}</TableCell>
               <TableCell className={cell}>
-                <Sparkline data={r.sparkline.length > 1 ? r.sparkline : undefined} trend={r.isPositive ? "up" : "down"} width={130} height={36} className="mx-auto h-9 w-[130px]" />
+                <Sparkline data={r.sparkline} trend={r.isPositive === false ? "down" : "up"} width={130} height={36} className="mx-auto h-9 w-[130px]" />
               </TableCell>
-              <TableCell className={cell}>{r.volume}</TableCell>
+              <TableCell className={cell}>{r.volume ?? "—"}</TableCell>
               <TableCell className={cell}>
                 <StatusPill tone={tone[r.signalBadge] ?? "gray"} className="rounded-[4px] px-2 py-1 leading-none">
                   {r.signalBadge}

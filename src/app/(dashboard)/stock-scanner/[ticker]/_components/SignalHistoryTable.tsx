@@ -22,6 +22,13 @@ export function SignalHistoryTable({ ticker, d }: { ticker: string; d: ScannerDe
             </tr>
           </thead>
           <tbody>
+            {HISTORY.length === 0 && (
+              <tr>
+                <td colSpan={COLS.length} className="px-4 py-6 text-center text-pb-muted">
+                  No closed signals for {ticker} yet.
+                </td>
+              </tr>
+            )}
             {HISTORY.map((r, i) => (
               <tr key={r.id} className={`h-12 ${i % 2 === 1 ? "bg-[#0d1112]" : ""}`}>
                 <td className="px-4 text-left">{r.id}</td>
@@ -32,7 +39,7 @@ export function SignalHistoryTable({ ticker, d }: { ticker: string; d: ScannerDe
                 <td className="px-4 text-center">{fmtPrice(r.lastExit)}</td>
                 <td className="px-4 text-center">{fmtPct(r.returnPct)}</td>
                 <td className="px-4 text-center">{r.outcome}</td>
-                <td className="px-4 text-center">{r.closedDate}</td>
+                <td className="px-4 text-center">{r.closedDate ?? "—"}</td>
               </tr>
             ))}
           </tbody>

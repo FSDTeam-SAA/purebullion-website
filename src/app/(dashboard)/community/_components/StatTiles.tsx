@@ -9,7 +9,7 @@ export function StatTiles() {
   const stats = [
     { label: "Total Members", value: data?.formattedMembers ?? dash },
     { label: "Your total Post", value: data ? String(data.userTotalPosts) : dash },
-    { label: "Total Likes", value: data?.formattedLikes ?? dash },
+    { label: "Total Likes", value: data?.formattedCommunityLikes ?? dash },
   ];
   return (
     <div className="flex items-stretch gap-6 pl-4">

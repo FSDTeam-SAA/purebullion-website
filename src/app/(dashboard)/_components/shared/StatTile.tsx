@@ -7,11 +7,13 @@ type StatTileProps = {
   change?: string;
   trend?: "up" | "down";
   spark?: boolean;
+  /** real series for the sparkline; nothing is drawn when absent */
+  sparkData?: number[];
   className?: string;
 };
 
 /** Gradient-bordered metric tile (index tiles, scanner/watchlist summary tiles). */
-export function StatTile({ label, value, change, trend = "up", spark = false, className }: StatTileProps) {
+export function StatTile({ label, value, change, trend = "up", spark = false, sparkData, className }: StatTileProps) {
   const up = trend === "up";
   return (
     <div
@@ -39,7 +41,7 @@ export function StatTile({ label, value, change, trend = "up", spark = false, cl
           </span>
         )}
       </div>
-      {spark && <Sparkline trend={trend} fill className="absolute bottom-4 right-4 h-[68px] w-[190px] max-w-[60%]" />}
+      {spark && sparkData && sparkData.length > 1 && <Sparkline data={sparkData} trend={trend} fill className="absolute bottom-4 right-4 h-[68px] w-[190px] max-w-[60%]" />}
     </div>
   );
 }

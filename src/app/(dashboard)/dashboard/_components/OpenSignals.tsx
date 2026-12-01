@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { CountBadge } from "./CountBadge";
 import { PanelEmpty, PanelError, PanelLoading } from "../../_components/shared/QueryState";
 import { useDashboardOverview } from "@/hooks/useDashboard";
-import { fmtPrice } from "@/lib/format";
+import { fmtDate, fmtPrice } from "@/lib/format";
 
 const head = "h-12 px-4 text-[14px] font-medium text-pb-text";
 const cell = "px-4 py-3 text-[14px] text-pb-muted";
@@ -34,19 +34,23 @@ export function OpenSignals() {
                 <div className="flex items-center gap-2">
                   <SideTag side={r.type} className="rounded-[4px] px-2 py-1 leading-none" />
                   <span className="font-medium text-pb-text">{r.symbol}</span>
-                  <span className="ml-auto pl-6 text-right">{r.companyName}</span>
+                  <span className="ml-auto pl-6 text-right">{r.companyName ?? ""}</span>
                 </div>
               </TableCell>
               <TableCell className={`${cell} text-center`}>{fmtPrice(r.entry)}</TableCell>
               <TableCell className={`${cell} text-center`}>{fmtPrice(r.stopLoss)}</TableCell>
               <TableCell className={`${cell} text-center`}>{fmtPrice(r.last)}</TableCell>
-              <TableCell className={`${cell} text-center text-[12px]`}>{r.fromEntry}</TableCell>
+              <TableCell className={`${cell} text-center text-[12px]`}>{r.fromEntry ?? "—"}</TableCell>
               <TableCell className={cell}>
-                <div className="h-2 w-[72px] overflow-hidden rounded-full bg-pb-head">
-                  <div className="h-full rounded-full bg-pb-up" style={{ width: `${Math.max(r.progress, 8)}%` }} />
-                </div>
+                {r.progress == null ? (
+                  <span>—</span>
+                ) : (
+                  <div className="h-2 w-[72px] overflow-hidden rounded-full bg-pb-head">
+                    <div className="h-full rounded-full bg-pb-up" style={{ width: `${Math.max(r.progress, 2)}%` }} />
+                  </div>
+                )}
               </TableCell>
-              <TableCell className={`${cell} w-[90px] text-center`}>{r.openedDate}</TableCell>
+              <TableCell className={`${cell} w-[90px] text-center`}>{fmtDate(r.openedAt)}</TableCell>
             </TableRow>
           ))}
         </TableBody>

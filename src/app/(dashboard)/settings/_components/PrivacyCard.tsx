@@ -62,7 +62,7 @@ export function PrivacyCard() {
       />
       <SettingRow
         title="Delete AI conversation history"
-        description="Removes all assistant conversations from your account."
+        description="Removes all assistant conversations and your community posts, comments and likes."
         action={
           <Button
             disabled={delConv.isPending}

@@ -8,7 +8,8 @@ export interface ScannerStats {
   totalUniverseLabel: string;
   matches: number;
   newSinceOpen: number;
-  lastRun: string;
+  lastRun: string; // ISO timestamp of this scan run
+  dataAsOf?: string | null; // last trade time behind the prices
   totalSignalsFound: number;
 }
 
@@ -17,47 +18,51 @@ export interface ScannerFilters {
   priceBehavior?: string;
   liquidity?: string;
   momentum?: string;
-  technicalCondition?: string;
   entryCondition?: string;
-  exitCondition?: string;
   maxStopDistance?: number;
   minRiskReward?: string;
 }
 
 export interface ScanQuery extends ScannerFilters {
+  refresh?: string;
   sort?: string;
   page?: number;
   limit?: number;
 }
 
-export type ScanMomentum = "Strong" | "Neutral" | "Weak";
-export type ScanSignalSetup = "Buy setup" | "Open Signal" | "Watch" | "Hold";
+export type ScanSignalSetup = "Open Signal" | "New Signal" | "Candidate" | "Watch";
 
 export interface ScanStock {
-  signalId?: string;
+  signalId: string | null;
   ticker: string;
   companyName: string;
-  price: number;
-  change: number;
-  percentChange: number;
-  volume: number;
-  compositeScore: number;
-  momentum: ScanMomentum;
-  liquidity: string;
-  risk: string;
-  setup: string;
-  priceBehavior: string;
-  marketCondition: string;
-  signalSetup: ScanSignalSetup;
-  activeSignalId?: string;
-  entry?: number;
-  target?: number;
-  stopLoss?: number;
+  price: number | null;
+  change: number | null;
+  percentChange: number | null;
+  volume: number | null;
+  relativeVolume: number | null;
+  momentum: string | null;
+  liquidity: string | null;
+  risk: string | null;
+  setup: string | null;
+  entryCondition?: string | null;
+  stopDistancePct?: number | null;
+  riskReward?: number | null;
+  isNewToday?: boolean;
+  priceBehavior: string | null;
+  marketCondition: string | null;
+  signalSetup: ScanSignalSetup | null;
+  activeSignalId: string | null;
+  entry: number | null;
+  target: number | null;
+  stopLoss: number | null;
 }
 
 export interface ScanResult {
   stocks: ScanStock[];
   paginationInfo: { currentPage: number; totalPages: number; totalData: number };
+  lastRun?: string;
+  dataAsOf?: string | null;
   meta?: PageMeta;
 }
 
@@ -69,23 +74,24 @@ export interface ScannerPreset {
 }
 
 export interface ScoreItem {
-  score: number;
+  score: number | null;
   description: string;
 }
 
 export interface ScannerDetail {
   symbol: string;
   companyName: string;
-  badge: string;
-  sector: string;
-  price: number;
-  change: number;
-  percentChange: number;
-  timestamp: string;
-  chartLevels: { entry: number; target: number; stopLoss: number };
+  badge: string | null;
+  sector: string | null;
+  price: number | null;
+  change: number | null;
+  percentChange: number | null;
+  timestamp: string | null;
+  quoteAvailable?: boolean;
+  chartLevels: { entry: number | null; target: number | null; stopLoss: number | null };
   chart: ChartData | null;
   conditionScores: {
-    composite: number;
+    composite: number | null;
     compositeLabel: string;
     trend: ScoreItem;
     momentum: ScoreItem;
@@ -93,33 +99,52 @@ export interface ScannerDetail {
     volatility: ScoreItem;
     liquidity: ScoreItem;
     marketCondition: ScoreItem;
-  };
-  keyData: {
-    marketCap: string;
-    volume: string;
-    momentum: string;
-    liquidity: string;
-    risk: string;
+ } | null;
+  scannerSetup?: {
+    entry: number;
+    target: number;
+    stopLoss: number;
+    riskReward: number;
+    stopDistancePct: number;
     setup: string;
-    sector: string;
+  } | null;
+  keyData: {
+    marketCap: string | null;
+    volume: string | null;
+    avgVolume?: string | null;
+    dayRange?: string | null;
+    fiftyTwoWeekRange?: string | null;
+    peRatio?: string | null;
+    eps?: string | null;
+    dividendYield?: string | null;
+    beta?: string | null;
+    momentum: string | null;
+    liquidity: string | null;
+    risk: string | null;
+    setup: string | null;
+    sector: string | null;
   };
   activeSignal: Signal | null;
   signalHistory: {
     id: string;
     signal: "BUY" | "SELL";
-    entry: number;
-    lastExit: number;
-    returnPct: number;
+    entry: number | null;
+    lastExit: number | null;
+    returnPct: number | null;
     outcome: string;
-    closedDate: string;
+    closedDate: string | null;
   }[];
   relatedNews: NewsItem[];
   continueFromHere: { label: string; action: string; target: string }[];
 }
 
 export const stockScannerService = {
-  async getStats() {
-    const res = await apiClient.get<ApiResponse<ScannerStats>>("/stock-scanner/stats");
+  async getStats(query: ScanQuery = {}) {
+    const params: Record<string, string | number> = {};
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== "") params[k] = v as string | number;
+    });
+    const res = await apiClient.get<ApiResponse<ScannerStats>>("/stock-scanner/stats", { params });
     return res.data.data;
   },
 

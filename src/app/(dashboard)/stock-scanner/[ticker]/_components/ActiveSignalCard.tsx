@@ -10,7 +10,36 @@ export function ActiveSignalCard({ d }: { d: ScannerDetail }) {
     return (
       <section className="overflow-hidden rounded-[8px] border border-[#171d1f] bg-[#121719]">
         <CardHeader title="Active signal" action={{ label: "Full detail →", href: "/signals" }} />
-        <p className="p-4 text-[14px] text-pb-muted">No active signal for {d.symbol}.</p>
+        <div className="flex flex-col gap-4 p-4">
+          <p className="text-[14px] text-pb-muted">
+            No published signal for {d.symbol}. A signal is a trade idea published by the PureBullion desk; the scanner
+            below is calculated automatically from price history.
+          </p>
+          {d.scannerSetup && (
+            <div className="rounded-[8px] border border-[#293033] bg-[#171d1f] p-4">
+              <p className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-pb-muted">
+                Scanner setup · {d.scannerSetup.setup} · not a published signal
+              </p>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                {[
+                  { label: "Entry", value: fmtPrice(d.scannerSetup.entry), color: "text-pb-text" },
+                  { label: "Target", value: fmtPrice(d.scannerSetup.target), color: "text-pb-up" },
+                  { label: "Stop", value: fmtPrice(d.scannerSetup.stopLoss), color: "text-[#d94f59]" },
+                  { label: "Risk / reward", value: `1 : ${d.scannerSetup.riskReward.toFixed(2)}`, color: "text-pb-text" },
+                ].map((m) => (
+                  <div key={m.label} className="flex flex-col gap-1">
+                    <span className="text-[12px] text-pb-muted">{m.label}</span>
+                    <span className={`text-[20px] font-bold ${m.color}`}>{m.value}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-[12px] text-pb-muted">
+                Stop is {d.scannerSetup.stopDistancePct.toFixed(1)}% below entry (tighter of the 10-day low and 3× average daily range);
+                target is the 60-day high, or twice the risk when the stock is at its highs.
+              </p>
+            </div>
+          )}
+        </div>
       </section>
     );
   }

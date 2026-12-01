@@ -23,7 +23,7 @@ export function TitleRow({ limitInfo, onAdd, onExport, exporting }: Props) {
           disabled={exporting}
           className="h-[51px] rounded-[8px] px-8 text-[16px] font-medium"
         >
-          {exporting ? "Exporting…" : "Export"}
+          {exporting ? "Preparing PDF…" : "Export PDF"}
         </Button>
         <Button variant="gold" onClick={onAdd} className="h-[51px] rounded-[8px] px-8 text-[16px] font-medium">
           Add Ticker

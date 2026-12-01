@@ -23,11 +23,11 @@ export function RecentlyClosed() {
           </div>
           <div className="flex flex-col gap-1 p-2 text-center font-medium text-pb-muted">
             <span className="text-[12px] leading-normal">Held</span>
-            <span className="text-[16px] leading-[1.2]">{r.held}</span>
+            <span className="text-[16px] leading-[1.2]">{r.held ?? "—"}</span>
           </div>
           <div className="flex flex-col gap-1 p-2 text-right">
             <span className="text-[12px] leading-normal text-pb-muted">Result</span>
-            <span className={`text-[16px] font-medium leading-[1.2] ${r.isPositive ? "text-pb-up" : "text-pb-down"}`}>{r.result}</span>
+            <span className={`text-[16px] font-medium leading-[1.2] ${r.isPositive == null ? "text-pb-muted" : r.isPositive ? "text-pb-up" : "text-pb-down"}`}>{r.result ?? "—"}</span>
           </div>
         </div>
       ))}

@@ -6,6 +6,7 @@ import { getErrorMessage } from "@/services/apiClient";
 import {
   communityService,
   type CommunityPostDto,
+  type FeedScope,
   type FeedSort,
   type ReportPayload,
 } from "@/services/community.service";
@@ -14,10 +15,10 @@ const POSTS_KEY = ["community", "posts"] as const;
 const PAGE_SIZE = 10;
 
 export function useCommunityStats() {
-  return useQuery({ queryKey: ["community", "stats"], queryFn: communityService.statistics });
+  return useQuery({ queryKey: ["community", "stats"], queryFn: communityService.statistics, refetchInterval: 120_000 });
 }
 
-export function useCommunityFeed(params: { topic: string; sort: FeedSort; search?: string }) {
+export function useCommunityFeed(params: { topic: string; sort: FeedSort; scope: FeedScope; search?: string }) {
   return useInfiniteQuery({
     queryKey: [...POSTS_KEY, params],
     initialPageParam: 1,
@@ -26,11 +27,17 @@ export function useCommunityFeed(params: { topic: string; sort: FeedSort; search
   });
 }
 
-export function useTrendingPosts(limit = 7) {
+/** Topic chips with live post counts for the active tab (public / mine). */
+export function useCommunityTopics(scope: FeedScope) {
+  return useQuery({ queryKey: ["community", "topics", scope], queryFn: () => communityService.topics(scope) });
+}
+
+/** Real trending discussions: most engagement (likes + 2 x replies) in the last 14 days. */
+export function useTrendingDiscussions(limit = 5) {
   return useQuery({
     queryKey: ["community", "trending", limit],
-    queryFn: () => communityService.posts({ topic: "all", sort: "trending", limit }),
-    select: (d) => d.posts,
+    queryFn: () => communityService.trending(limit),
+    refetchInterval: 120_000,
   });
 }
 

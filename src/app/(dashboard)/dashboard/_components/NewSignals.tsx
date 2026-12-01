@@ -36,14 +36,14 @@ export function NewSignals() {
                 <div className="flex items-center gap-2">
                   <SideTag side={r.type} className="rounded-[4px] px-2 py-1 leading-none" />
                   <span className="font-medium text-pb-text">{r.symbol}</span>
-                  <span className="ml-auto pl-6 text-right">{r.companyName}</span>
+                  <span className="ml-auto pl-6 text-right">{r.companyName ?? ""}</span>
                 </div>
               </TableCell>
               <TableCell className={cell}>{fmtPrice(r.entry)}</TableCell>
               <TableCell className={cell}>{fmtPrice(r.target)}</TableCell>
               <TableCell className={cell}>{fmtPrice(r.stopLoss)}</TableCell>
               <TableCell className={cell}>{fmtPrice(r.last)}</TableCell>
-              <TableCell className={`${cell} text-[12px]`}>{r.riskReward}</TableCell>
+              <TableCell className={`${cell} text-[12px]`}>{r.riskReward ?? "—"}</TableCell>
               <TableCell className={cell}>
                 <Link href={r.actionUrl || `/signals/${r.signalId}`} className="inline-flex items-center gap-1 text-pb-gold underline underline-offset-2">
                   <Eye className="size-4" />

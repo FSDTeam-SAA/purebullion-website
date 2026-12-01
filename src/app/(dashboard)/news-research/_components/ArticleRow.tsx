@@ -1,23 +1,55 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
 import type { NewsArticle } from "@/services/news.service";
 
 export function ArticleRow({ a }: { a: NewsArticle }) {
+  const [open, setOpen] = useState(false);
+  const full = a.content && a.content.length > a.summary.length + 20 ? a.content : null;
+  // Articles without an external link can be read in full right here.
+  const expandable = !a.url && !!full;
+
   return (
-    <article className="flex flex-col items-stretch gap-6 rounded-lg bg-pb-surface px-4 py-3 md:flex-row md:items-center">
-      <div className="relative h-[184px] w-full shrink-0 overflow-hidden rounded-lg bg-[#d9d9d9] md:w-[245px]">
-        {a.imageUrl && <Image src={a.imageUrl} alt={a.title} fill sizes="245px" unoptimized className="object-cover" />}
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3">
-        <h3 className="text-[18px] font-semibold leading-[1.2] text-pb-text">{a.title}</h3>
-        <div className="h-[72px] overflow-hidden text-[14px] font-medium leading-[1.5] text-pb-muted">
-          <p>{a.summary}</p>
-        </div>
+    <article className="flex flex-col gap-3 rounded-lg bg-pb-surface px-5 py-4">
+      <h3 className="text-[18px] font-semibold leading-[1.3] text-pb-text">
+        {a.url ? (
+          <a href={a.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+            {a.title}
+          </a>
+        ) : expandable ? (
+          <button type="button" onClick={() => setOpen((o) => !o)} className="text-left hover:underline">
+            {a.title}
+          </button>
+        ) : (
+          a.title
+        )}
+      </h3>
+      <p className={`whitespace-pre-line text-[14px] font-medium leading-[1.6] text-pb-muted ${open ? "" : "line-clamp-3"}`}>
+        {open && full ? full : a.summary}
+      </p>
+      {expandable && (
+        <button type="button" onClick={() => setOpen((o) => !o)} className="w-fit text-[13px] font-semibold text-pb-gold hover:underline">
+          {open ? "Show less" : "Read more"}
+        </button>
+      )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="flex items-center gap-2 text-[14px] font-medium leading-[1.5] text-pb-text">
-          {a.source}
+          {a.source || "Unknown source"}
           <span aria-hidden className="size-[3px] rounded-full bg-pb-text" />
-          {a.timeAgo}
+          <span title={new Date(a.publishedAt).toLocaleString("en-US")}>{a.timeAgo}</span>
         </p>
-        <span className="w-fit rounded-md border border-[#2a3038] bg-[#1a1e23] px-3 py-2 text-[14px] font-medium leading-[1.2] text-[#cacaca]">{a.formattedCategory}</span>
+        <div className="flex flex-wrap gap-2">
+          {a.relatedSymbols.map((s) => (
+            <Link
+              key={s}
+              href={`/stock-scanner/${s}`}
+              className="rounded-md border border-[#2a3038] bg-[#1a1e23] px-2.5 py-1 text-[12px] font-semibold leading-[1.2] text-[#d4a843] hover:border-[#d4a843]"
+            >
+              {s}
+            </Link>
+          ))}
+        </div>
       </div>
     </article>
   );

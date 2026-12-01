@@ -3,6 +3,7 @@ import type { ScannerDetail } from "@/services/stockScanner.service";
 
 export function ConditionScores({ d }: { d: ScannerDetail }) {
   const c = d.conditionScores;
+  if (!c) return null;
   const SCORES = [
     { label: "Trend", ...c.trend },
     { label: "Momentum", ...c.momentum },
@@ -27,10 +28,10 @@ export function ConditionScores({ d }: { d: ScannerDetail }) {
             <div className="flex flex-col gap-[10px]">
               <div className="flex items-start justify-between text-[12px] font-semibold">
                 <span className="leading-[1.5] text-pb-muted">{s.label}</span>
-                <span className="gold-gradient-text text-[16px] leading-[1.2]">{s.score}</span>
+                <span className="gold-gradient-text text-[16px] leading-[1.2]">{s.score ?? "—"}</span>
               </div>
               <div className="overflow-hidden rounded-full bg-[#171d1f]">
-                <div className="h-[5px] rounded-full bg-gold-gradient" style={{ width: `${Math.min(100, Math.max(0, s.score))}%` }} />
+                <div className="h-[5px] rounded-full bg-gold-gradient" style={{ width: `${Math.min(100, Math.max(0, s.score ?? 0))}%` }} />
               </div>
             </div>
             <p className="text-[12px] leading-[1.5] text-pb-muted">{s.description}</p>

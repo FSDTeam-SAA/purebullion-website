@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import { UserAvatar } from "../shared/UserAvatar";
 import { GlobalSearch } from "./GlobalSearch";
-import { GREETING_SUBTITLE, PAGE_HEADINGS } from "../../_lib/nav";
+import { PAGE_HEADINGS } from "../../_lib/nav";
 import { useCurrentUser } from "@/hooks/useProfile";
 import { useUnreadAlertsCount } from "@/hooks/useAlerts";
 import { useMarketState } from "@/hooks/useMarketData";
+import { useSignalStats } from "@/hooks/useSignals";
 
 function greeting(name?: string) {
   const h = new Date().getHours();
@@ -21,6 +22,7 @@ export function TopNav() {
   const { data: me } = useCurrentUser();
   const { count: unread } = useUnreadAlertsCount();
   const { data: market } = useMarketState();
+  const { data: signalStats } = useSignalStats("all");
   const nyse = market?.[0];
   const isOpen = !!nyse?.is_market_open;
   const marketSub = nyse
@@ -30,7 +32,14 @@ export function TopNav() {
     : "";
   const custom = PAGE_HEADINGS.find((h) => h.match(pathname))?.heading;
   const title = custom?.title ?? greeting(me?.name?.split(" ")[0]);
-  const subtitle = custom?.subtitle ?? GREETING_SUBTITLE;
+  // Live signal counts from the database (nothing hardcoded).
+  const c = signalStats?.counts;
+  const greetingSubtitle = !c
+    ? ""
+    : c.new + c.open === 0
+      ? `No active signals right now · ${c.closed} closed to date`
+      : `${c.new + c.open} signal${c.new + c.open === 1 ? "" : "s"} active · ${c.new} new in the last 24 hours · ${c.closed} closed to date`;
+  const subtitle = custom?.subtitle ?? greetingSubtitle;
 
   return (
     <header className="box-border flex h-[72px] shrink-0 items-center justify-between gap-4 border-b border-pb-gold-dark bg-pb-sidebar px-6">

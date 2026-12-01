@@ -6,6 +6,7 @@ import { useSignalDetail } from "@/hooks/useSignals";
 import { StockHeader } from "./_components/StockHeader";
 import { PriceStatsStrip } from "./_components/PriceStatsStrip";
 import { ChartCard } from "./_components/ChartCard";
+import { TradeLevels } from "./_components/TradeLevels";
 import { RelatedStocks } from "./_components/RelatedStocks";
 import { KeyInformation } from "./_components/KeyInformation";
 import { LatestNews } from "./_components/LatestNews";
@@ -31,6 +32,7 @@ export default function SignalDetailPage() {
       <PriceStatsStrip d={d} />
       <div className="grid grid-cols-1 gap-6 px-6 pt-6 xl:grid-cols-[minmax(0,1fr)_553px]">
         <div className="flex min-w-0 flex-col gap-6">
+          <TradeLevels d={d} />
           <ChartCard d={d} />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <LatestNews d={d} />

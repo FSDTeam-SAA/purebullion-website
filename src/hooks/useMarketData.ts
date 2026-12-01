@@ -24,3 +24,9 @@ export const useChart = (symbol: string, interval: ChartInterval, outputsize: nu
     queryFn: () => marketDataService.getChart(symbol, interval, outputsize),
     staleTime: 60_000,
   });
+
+export const useBreadth = () =>
+  useQuery({ queryKey: ["market-data", "breadth"], queryFn: marketDataService.getBreadth, refetchInterval: 120_000 });
+
+export const useSectors = () =>
+  useQuery({ queryKey: ["market-data", "sectors"], queryFn: marketDataService.getSectors, refetchInterval: 120_000 });
