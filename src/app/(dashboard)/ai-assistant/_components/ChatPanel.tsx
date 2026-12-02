@@ -4,24 +4,89 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { MessageView, type Message } from "./ChatMessages";
 import { suggestedPrompts } from "./data";
-import { chatService, type ChatCard } from "@/services/chat.service";
-import { getErrorMessage } from "@/services/apiClient";
+import { ChatError, TOOL_LABELS, chatService, formatRetry } from "@/services/chat.service";
+
+const STORAGE_KEY = "pb_ai_conversation_id";
+
+function store(id: string | null) {
+  try {
+    if (id) window.localStorage.setItem(STORAGE_KEY, id);
+    else window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* storage unavailable: the conversation just won't survive a reload */
+  }
+}
+
+function errorText(e: unknown): string {
+  if (e instanceof ChatError) {
+    if (e.code === "RATE_LIMITED") {
+      const when = formatRetry(e.retryAfterS);
+      return `You've reached your message limit for now.${when ? ` You can ask again ${when}.` : ""}`;
+    }
+    return e.message;
+  }
+  return "Something went wrong. Please try again.";
+}
 
 type Props = {
   resetKey: number;
   onAsked: (q: string) => void;
-  onResult: (sources: string[], cards: ChatCard[]) => void;
+  onSource: (label: string) => void;
 };
 
-export function ChatPanel({ resetKey, onAsked, onResult }: Props) {
+export function ChatPanel({ resetKey, onAsked, onSource }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const conversationRef = useRef<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const onAskedRef = useRef(onAsked);
+  onAskedRef.current = onAsked;
 
+  // Restore the last conversation (survives reloads) from the backend.
   useEffect(() => {
-    if (resetKey > 0) setMessages([]);
+    let cancelled = false;
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    if (!saved) return;
+    chatService
+      .getConversation(saved)
+      .then((c) => {
+        if (cancelled) return;
+        conversationRef.current = c.conversation_id;
+        setMessages(
+          c.messages.map((m, i) =>
+            m.role === "user"
+              ? { id: `h${i}`, role: "user" as const, text: m.content }
+              : { id: `h${i}`, role: "ai" as const, kind: "text" as const, text: m.content }
+          )
+        );
+        c.messages.filter((m) => m.role === "user").forEach((m) => onAskedRef.current(m.content));
+        c.messages.forEach((m) => m.tools_used.forEach((t) => TOOL_LABELS[t] && onSource(TOOL_LABELS[t].source)));
+      })
+      .catch(() => store(null)); // expired / not ours / AI down: start fresh
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // "New chat": stop any running answer and forget the conversation.
+  useEffect(() => {
+    if (resetKey === 0) return;
+    abortRef.current?.abort();
+    conversationRef.current = null;
+    store(null);
+    setMessages([]);
+    setBusy(false);
   }, [resetKey]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -32,18 +97,55 @@ export function ChatPanel({ resetKey, onAsked, onResult }: Props) {
     const t = text.trim();
     if (!t || busy) return;
     const id = String(Date.now());
-    setMessages((m) => [...m, { id: `u${id}`, role: "user", text: t }, { id: `l${id}`, role: "ai", kind: "loading" }]);
+    const aiId = `a${id}`;
+    const patch = (next: Message) => setMessages((m) => m.map((x) => (x.id === aiId ? next : x)));
+
+    setMessages((m) => [...m, { id: `u${id}`, role: "user", text: t }, { id: aiId, role: "ai", kind: "loading" }]);
     setValue("");
     setBusy(true);
     onAsked(t);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    let answer = "";
     try {
-      const r = await chatService.send(t);
-      setMessages((m) => m.map((x) => (x.id === `l${id}` ? { id: `r${id}`, role: "ai", kind: "text", text: r.reply } : x)));
-      onResult(r.sources, r.cards);
+      await chatService.stream(
+        t,
+        conversationRef.current,
+        {
+          onMeta: (cid) => {
+            conversationRef.current = cid;
+            store(cid);
+          },
+          onToken: (chunk) => {
+            answer += chunk;
+            patch({ id: aiId, role: "ai", kind: "text", text: answer, streaming: true });
+          },
+          onToolCall: (name, status) => {
+            const label = TOOL_LABELS[name];
+            if (status === "started" && !answer) patch({ id: aiId, role: "ai", kind: "loading", label: label?.working });
+            if (status === "completed" && label) onSource(label.source);
+          },
+          onReplace: (full) => {
+            answer = full;
+            patch({ id: aiId, role: "ai", kind: "text", text: full, streaming: true });
+          },
+          onDone: () => patch({ id: aiId, role: "ai", kind: "text", text: answer, streaming: false }),
+        },
+        controller.signal
+      );
     } catch (e) {
-      setMessages((m) => m.map((x) => (x.id === `l${id}` ? { id: `e${id}`, role: "ai", kind: "text", text: getErrorMessage(e), error: true } : x)));
+      if ((e as Error)?.name === "AbortError") return; // user started a new chat / left the page
+      if (e instanceof ChatError && e.status === 404) {
+        conversationRef.current = null; // stale conversation id
+        store(null);
+      }
+      patch({ id: aiId, role: "ai", kind: "text", text: errorText(e), error: true });
     } finally {
-      setBusy(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setBusy(false);
+      }
     }
   }
 

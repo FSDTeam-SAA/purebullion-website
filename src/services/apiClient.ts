@@ -52,7 +52,7 @@ function safeStorage() {
   }
 }
 
-async function getAccessToken(): Promise<string | null> {
+export async function getAccessToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
   const store = safeStorage();
   const stored = store?.getItem("accessToken");
@@ -96,7 +96,7 @@ function extractMessage(data: ApiErrorResponse | null, fallback: string): string
 
 let refreshing: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
   if (refreshing) return refreshing;
   refreshing = (async () => {
     const store = safeStorage();

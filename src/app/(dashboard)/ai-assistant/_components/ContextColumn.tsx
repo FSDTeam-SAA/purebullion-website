@@ -2,7 +2,6 @@
 
 import { useIndices } from "@/hooks/useMarketData";
 import { fmtPct, fmtPrice } from "@/lib/format";
-import type { ChatCard } from "@/services/chat.service";
 
 function Card({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -28,19 +27,10 @@ function Quote({ symbol, name, price, pct }: { symbol: string; name?: string | n
   );
 }
 
-export function ContextColumn({ sources, cards }: { sources: string[]; cards: ChatCard[] }) {
+export function ContextColumn({ sources }: { sources: string[] }) {
   const { data, isLoading, isError } = useIndices();
   return (
     <aside className="pb-scroll flex w-full shrink-0 flex-col gap-6 lg:min-h-0 lg:w-[407px] lg:overflow-y-auto">
-      {cards.length > 0 && (
-        <Card title="In This Conversation">
-          <div className="flex flex-col gap-1 p-4">
-            {cards.map((q) => (
-              <Quote key={q.symbol} symbol={q.symbol} name={q.name} price={q.price} pct={q.percentChange} />
-            ))}
-          </div>
-        </Card>
-      )}
       <Card title="Market Context">
         <div className="flex flex-col gap-1 p-4">
           {isLoading && <p className="text-[14px] text-pb-muted">Loading…</p>}
@@ -52,7 +42,7 @@ export function ContextColumn({ sources, cards }: { sources: string[]; cards: Ch
       </Card>
       <Card title="Sources used" className="flex-1">
         <div className="flex flex-col gap-4 p-4">
-          {sources.length === 0 && <p className="text-[14px] text-pb-muted">Sources appear here after the assistant answers.</p>}
+          {sources.length === 0 && <p className="text-[14px] text-pb-muted">Data sources appear here once the assistant uses them.</p>}
           {sources.map((s) => (
             <p key={s} className="text-[18px] font-medium leading-normal text-pb-text">
               {s}
