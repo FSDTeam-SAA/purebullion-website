@@ -191,7 +191,10 @@ async function performAuthorizedFetch(
   clearTimeout(timer);
   config.signal?.removeEventListener("abort", onAbort);
 
-  const isAuthRoute = url.includes("/auth/login") || url.includes("/auth/refresh-access-token");
+  const isAuthRoute =
+    url.includes("/auth/login") ||
+    url.includes("/auth/refresh-access-token") ||
+    url.includes("/auth/logout");
   if (res.status === 401 && !retried && !isAuthRoute) {
     const fresh = await refreshAccessToken();
     if (fresh) {
