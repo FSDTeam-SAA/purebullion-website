@@ -3,7 +3,7 @@ import Image from "next/image";
 export type Message =
   | { id: string; role: "user"; text: string }
   | { id: string; role: "ai"; kind: "text"; text: string; error?: boolean }
-  | { id: string; role: "ai"; kind: "loading" };
+  | { id: string; role: "ai"; kind: "loading"; statusText?: string };
 
 export function UserBubble({ text }: { text: string }) {
   return (
@@ -49,11 +49,11 @@ export function TextMessage({ text, error }: { text: string; error?: boolean }) 
   );
 }
 
-export function LoadingMessage() {
+export function LoadingMessage({ statusText }: { statusText?: string }) {
   return (
     <AiBubble>
       <p className="text-[11px] font-bold tracking-[0.6px] text-[#657282]">PURE BULLION AI</p>
-      <p className="gold-gradient-text text-[14px] leading-[1.2]">Reading market data…</p>
+      <p className="gold-gradient-text text-[14px] leading-[1.2]">{statusText || "Reading market data…"}</p>
     </AiBubble>
   );
 }
@@ -61,5 +61,5 @@ export function LoadingMessage() {
 export function MessageView({ m }: { m: Message }) {
   if (m.role === "user") return <UserBubble text={m.text} />;
   if (m.kind === "text") return <TextMessage text={m.text} error={m.error} />;
-  return <LoadingMessage />;
+  return <LoadingMessage statusText={m.statusText} />;
 }

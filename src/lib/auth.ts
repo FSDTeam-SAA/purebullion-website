@@ -69,6 +69,8 @@ export const authOptions: NextAuthOptions = {
             null;
           const refreshToken =
             response?.data?.refreshToken ||
+            response?.data?.user?.refreshToken ||
+            user?.refreshToken ||
             response?.refreshToken ||
             null;
 

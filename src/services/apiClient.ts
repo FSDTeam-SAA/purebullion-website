@@ -133,13 +133,30 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshing;
 }
 
-async function request<T>(
+function formatHttpError(res: Response, errJson: (ApiErrorResponse & { code?: string }) | null): string {
+  const code = errJson?.code || errJson?.error?.code;
+  if (code === "DATA_UNAVAILABLE" || code === "LLM_UNAVAILABLE") {
+    return "AI service temporarily unavailable, please try again.";
+  }
+  if (res.status === 429 || code === "RATE_LIMITED") {
+    const retryAfter = res.headers.get("Retry-After");
+    const secs = retryAfter ? parseInt(retryAfter, 10) : NaN;
+    if (!Number.isNaN(secs) && secs > 0) {
+      const wait = secs >= 60 ? `${Math.ceil(secs / 60)} minute(s)` : `${secs} second(s)`;
+      return `Message limit reached. Please try again in ${wait}.`;
+    }
+    return extractMessage(errJson, "Message limit reached. Please try again later.");
+  }
+  return extractMessage(errJson, "An unexpected error occurred. Please try again.");
+}
+
+async function performAuthorizedFetch(
   method: string,
   url: string,
   body?: unknown,
   config: RequestConfig = {},
   retried = false
-): Promise<ApiClientResponse<T>> {
+): Promise<Response> {
   const headers: Record<string, string> = { ...(config.headers ?? {}) };
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !isForm && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
@@ -151,7 +168,8 @@ async function request<T>(
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), config.timeout ?? 15000);
-  config.signal?.addEventListener("abort", () => controller.abort());
+  const onAbort = () => controller.abort();
+  config.signal?.addEventListener("abort", onAbort, { once: true });
 
   let res: Response;
   try {
@@ -163,16 +181,21 @@ async function request<T>(
     });
   } catch (err) {
     clearTimeout(timer);
-    if ((err as Error)?.name === "AbortError") throw new Error("Request timed out. Please check your connection.");
+    config.signal?.removeEventListener("abort", onAbort);
+    if ((err as Error)?.name === "AbortError") {
+      if (config.signal?.aborted) throw err;
+      throw new Error("Request timed out. Please check your connection.");
+    }
     throw new Error("Cannot connect to the server. Please ensure the backend is running.");
   }
   clearTimeout(timer);
+  config.signal?.removeEventListener("abort", onAbort);
 
   const isAuthRoute = url.includes("/auth/login") || url.includes("/auth/refresh-access-token");
   if (res.status === 401 && !retried && !isAuthRoute) {
     const fresh = await refreshAccessToken();
     if (fresh) {
-      return request<T>(method, url, body, { ...config, headers: { ...config.headers, Authorization: `Bearer ${fresh}` } }, true);
+      return performAuthorizedFetch(method, url, body, { ...config, headers: { ...config.headers, Authorization: `Bearer ${fresh}` } }, true);
     }
     const store = safeStorage();
     store?.removeItem("accessToken");
@@ -183,9 +206,20 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    const errJson = (await res.json().catch(() => null)) as ApiErrorResponse | null;
-    throw new Error(extractMessage(errJson, "An unexpected error occurred. Please try again."));
+    const errJson = (await res.json().catch(() => null)) as (ApiErrorResponse & { code?: string }) | null;
+    throw new Error(formatHttpError(res, errJson));
   }
+
+  return res;
+}
+
+async function request<T>(
+  method: string,
+  url: string,
+  body?: unknown,
+  config: RequestConfig = {}
+): Promise<ApiClientResponse<T>> {
+  const res = await performAuthorizedFetch(method, url, body, config);
 
   let data: unknown;
   if (config.responseType === "blob") data = await res.blob();
@@ -199,6 +233,13 @@ async function request<T>(
     }
   }
   return { data: data as T, status: res.status, headers: res.headers };
+}
+
+export async function apiStream(url: string, body?: unknown, config: RequestConfig = {}): Promise<Response> {
+  return performAuthorizedFetch("POST", url, body, {
+    ...config,
+    headers: { Accept: "text/event-stream", ...(config.headers ?? {}) },
+  });
 }
 
 export const apiClient = {

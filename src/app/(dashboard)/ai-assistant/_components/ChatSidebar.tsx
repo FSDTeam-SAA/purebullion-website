@@ -2,9 +2,19 @@
 
 import Image from "next/image";
 
-type Props = { titles: string[]; onNewChat: () => void };
+export interface SessionThread {
+  id: string | null;
+  title: string;
+}
 
-export function ChatSidebar({ titles, onNewChat }: Props) {
+type Props = {
+  threads: SessionThread[];
+  activeId: string | null;
+  onNewChat: () => void;
+  onSelectThread: (id: string) => void;
+};
+
+export function ChatSidebar({ threads, activeId, onNewChat, onSelectThread }: Props) {
   return (
     <aside className="pb-scroll flex w-full shrink-0 flex-col gap-4 rounded-lg bg-pb-head p-4 lg:min-h-0 lg:w-[364px] lg:overflow-y-auto">
       <button
@@ -17,12 +27,29 @@ export function ChatSidebar({ titles, onNewChat }: Props) {
       </button>
       <p className="bg-[#293033] px-4 py-2 text-[14px] leading-normal text-pb-muted">THIS SESSION</p>
       <div className="flex flex-col gap-2">
-        {titles.length === 0 && <p className="px-4 text-[14px] text-pb-muted">Your questions will appear here.</p>}
-        {titles.map((t, i) => (
-          <p key={`${t}-${i}`} className="truncate px-4 py-2 text-[14px] font-medium text-pb-text">
-            {t}
-          </p>
-        ))}
+        {threads.length === 0 && <p className="px-4 text-[14px] text-pb-muted">Your questions will appear here.</p>}
+        {threads.map((t, i) => {
+          const isActive = t.id !== null && t.id === activeId;
+          if (!t.id) {
+            return (
+              <p key={`${t.title}-${i}`} className="truncate px-4 py-2 text-[14px] font-medium text-pb-text">
+                {t.title}
+              </p>
+            );
+          }
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onSelectThread(t.id!)}
+              className={`truncate rounded px-4 py-2 text-left text-[14px] font-medium transition-colors ${
+                isActive ? "bg-[#293033] text-pb-gold" : "text-pb-text hover:bg-[#293033]/60"
+              }`}
+            >
+              {t.title}
+            </button>
+          );
+        })}
       </div>
     </aside>
   );

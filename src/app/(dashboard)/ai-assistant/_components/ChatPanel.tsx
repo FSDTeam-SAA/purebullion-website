@@ -4,24 +4,90 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { MessageView, type Message } from "./ChatMessages";
 import { suggestedPrompts } from "./data";
-import { chatService, type ChatCard } from "@/services/chat.service";
+import {
+  chatService,
+  toolNameToSourceLabel,
+  toolNameToStatusLabel,
+  type ChatCard,
+} from "@/services/chat.service";
 import { getErrorMessage } from "@/services/apiClient";
 
 type Props = {
   resetKey: number;
+  selectedConversationId: string | null;
+  onConversationCreated: (conversationId: string, title: string) => void;
   onAsked: (q: string) => void;
   onResult: (sources: string[], cards: ChatCard[]) => void;
 };
 
-export function ChatPanel({ resetKey, onAsked, onResult }: Props) {
+export function ChatPanel({
+  resetKey,
+  selectedConversationId,
+  onConversationCreated,
+  onAsked,
+  onResult,
+}: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showSources, setShowSources] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const activeConversationRef = useRef<string | null>(null);
+  const lastSourcesRef = useRef<string[]>([]);
 
   useEffect(() => {
-    if (resetKey > 0) setMessages([]);
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (resetKey > 0) {
+      abortRef.current?.abort();
+      abortRef.current = null;
+      activeConversationRef.current = null;
+      lastSourcesRef.current = [];
+      setMessages([]);
+      setBusy(false);
+    }
   }, [resetKey]);
+
+  useEffect(() => {
+    if (!selectedConversationId || selectedConversationId === activeConversationRef.current) {
+      return;
+    }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    activeConversationRef.current = selectedConversationId;
+    setBusy(true);
+
+    chatService
+      .getConversation(selectedConversationId)
+      .then((history) => {
+        if (controller.signal.aborted) return;
+        const mapped: Message[] = history.messages.map((m, idx) => ({
+          id: `h-${m.id ?? idx}`,
+          role: m.role === "user" ? "user" : "ai",
+          ...(m.role === "user" ? {} : { kind: "text" as const }),
+          text: m.content,
+        })) as Message[];
+        const sources = Array.from(
+          new Set(history.messages.flatMap((m) => m.toolsUsed ?? []).map(toolNameToSourceLabel))
+        );
+        lastSourcesRef.current = sources;
+        setMessages(mapped);
+        onResult(showSources ? sources : [], []);
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return;
+        setMessages([{ id: `err-${Date.now()}`, role: "ai", kind: "text", text: getErrorMessage(e), error: true }]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBusy(false);
+      });
+  }, [selectedConversationId, onResult, showSources]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -31,20 +97,123 @@ export function ChatPanel({ resetKey, onAsked, onResult }: Props) {
   async function send(text: string) {
     const t = text.trim();
     if (!t || busy) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     const id = String(Date.now());
-    setMessages((m) => [...m, { id: `u${id}`, role: "user", text: t }, { id: `l${id}`, role: "ai", kind: "loading" }]);
+    const aiMsgId = `a${id}`;
+    setMessages((m) => [
+      ...m,
+      { id: `u${id}`, role: "user", text: t },
+      { id: aiMsgId, role: "ai", kind: "loading", statusText: "Reading market data…" },
+    ]);
     setValue("");
     setBusy(true);
     onAsked(t);
+
+    const turnSources = new Set<string>(lastSourcesRef.current);
+    let streamErrored = false;
+    let receivedText = false;
+
     try {
-      const r = await chatService.send(t);
-      setMessages((m) => m.map((x) => (x.id === `l${id}` ? { id: `r${id}`, role: "ai", kind: "text", text: r.reply } : x)));
-      onResult(r.sources, r.cards);
+      await chatService.stream(
+        { message: t, conversationId: activeConversationRef.current, signal: controller.signal },
+        {
+          onMeta: ({ conversation_id }) => {
+            if (!activeConversationRef.current) {
+              activeConversationRef.current = conversation_id;
+              onConversationCreated(conversation_id, t);
+            }
+          },
+          onToolCall: ({ name, status }) => {
+            if (status === "started") {
+              setMessages((m) =>
+                m.map((x) =>
+                  x.id === aiMsgId && x.role === "ai" && x.kind === "loading"
+                    ? { ...x, statusText: toolNameToStatusLabel(name) }
+                    : x
+                )
+              );
+            } else if (status === "completed") {
+              turnSources.add(toolNameToSourceLabel(name));
+              const list = Array.from(turnSources);
+              lastSourcesRef.current = list;
+              onResult(showSources ? list : [], []);
+            }
+          },
+          onToken: ({ text: chunk }) => {
+            if (streamErrored) return;
+            receivedText = true;
+            setMessages((m) =>
+              m.map((x) => {
+                if (x.id !== aiMsgId || x.role !== "ai") return x;
+                if (x.kind === "loading") {
+                  return { id: aiMsgId, role: "ai", kind: "text", text: chunk };
+                }
+                return { ...x, text: x.text + chunk };
+              })
+            );
+          },
+          onReplace: ({ text: fullText }) => {
+            if (streamErrored) return;
+            receivedText = true;
+            setMessages((m) =>
+              m.map((x) =>
+                x.id === aiMsgId ? { id: aiMsgId, role: "ai", kind: "text", text: fullText } : x
+              )
+            );
+          },
+          onDone: ({ conversation_id }) => {
+            if (conversation_id && !activeConversationRef.current) {
+              activeConversationRef.current = conversation_id;
+              onConversationCreated(conversation_id, t);
+            }
+            const list = Array.from(turnSources);
+            lastSourcesRef.current = list;
+            onResult(showSources ? list : [], []);
+          },
+          onError: ({ message: errMessage }) => {
+            streamErrored = true;
+            setMessages((m) =>
+              m.map((x) =>
+                x.id === aiMsgId ? { id: aiMsgId, role: "ai", kind: "text", text: errMessage, error: true } : x
+              )
+            );
+          },
+        }
+      );
+      if (!receivedText && !streamErrored) {
+        setMessages((m) =>
+          m.map((x) =>
+            x.id === aiMsgId && x.role === "ai" && x.kind === "loading"
+              ? { id: aiMsgId, role: "ai", kind: "text", text: "No response received from AI service.", error: true }
+              : x
+          )
+        );
+      }
     } catch (e) {
-      setMessages((m) => m.map((x) => (x.id === `l${id}` ? { id: `e${id}`, role: "ai", kind: "text", text: getErrorMessage(e), error: true } : x)));
+      if ((e as Error)?.name === "AbortError") return;
+      setMessages((m) =>
+        m.map((x) =>
+          x.id === aiMsgId ? { id: aiMsgId, role: "ai", kind: "text", text: getErrorMessage(e), error: true } : x
+        )
+      );
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setBusy(false);
     }
+  }
+
+  function toggleSources() {
+    setShowSources((prev) => {
+      const next = !prev;
+      onResult(next ? lastSourcesRef.current : [], []);
+      return next;
+    });
   }
 
   return (
@@ -58,8 +227,13 @@ export function ChatPanel({ resetKey, onAsked, onResult }: Props) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" className="rounded border border-pb-gold-dark bg-[rgba(8,11,12,0.32)] px-2 py-1 font-[Montserrat,sans-serif] text-[12px] font-medium text-pb-text">
-            Sources on
+          <button
+            type="button"
+            onClick={toggleSources}
+            aria-pressed={showSources}
+            className="rounded border border-pb-gold-dark bg-[rgba(8,11,12,0.32)] px-2 py-1 font-[Montserrat,sans-serif] text-[12px] font-medium text-pb-text"
+          >
+            {showSources ? "Sources on" : "Sources off"}
           </button>
           <button type="button" aria-label="More" className="flex items-center justify-center rounded border border-pb-gold-dark bg-[rgba(8,11,12,0.32)] px-2 py-1">
             <Image src="/icons/ai-assistant/more.svg" alt="" width={16} height={16} />
