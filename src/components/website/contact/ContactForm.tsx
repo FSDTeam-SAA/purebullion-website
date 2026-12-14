@@ -1,9 +1,12 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import GoldButton from "@/components/website/shared/GoldButton";
 import { cn } from "@/lib/utils";
+import { getErrorMessage } from "@/services/apiClient";
+import { supportService } from "@/services/support.service";
 
 interface Values {
   name: string;
@@ -31,6 +34,19 @@ export default function ContactForm() {
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
 
+  const submitMutation = useMutation({
+    mutationFn: supportService.submitContact,
+    onSuccess: (res) => {
+      toast.success(
+        res.message || "Your message has been sent successfully. Our support team will get back to you soon.",
+      );
+      setValues(EMPTY);
+    },
+    onError: (err) => {
+      toast.error(getErrorMessage(err));
+    },
+  });
+
   const set = (k: keyof Values) => (
     ev: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
@@ -40,11 +56,16 @@ export default function ContactForm() {
 
   const onSubmit = (ev: React.FormEvent) => {
     ev.preventDefault();
+    if (submitMutation.isPending) return;
     const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length) return;
-    toast.success("Message sent! Our team will get back to you shortly.");
-    setValues(EMPTY);
+    submitMutation.mutate({
+      name: values.name.trim(),
+      email: values.email.trim(),
+      phoneNumber: values.phone.trim() || undefined,
+      message: values.message.trim(),
+    });
   };
 
   const label = "text-base font-medium leading-[1.2] text-white";
@@ -59,28 +80,28 @@ export default function ContactForm() {
     >
       <div className="flex flex-col gap-3">
         <label htmlFor="cf-name" className={label}>Name</label>
-        <input id="cf-name" value={values.name} onChange={set("name")} placeholder="Enter your full name" className={cn(fieldClass, errors.name && "border-red-400")} />
+        <input id="cf-name" disabled={submitMutation.isPending} value={values.name} onChange={set("name")} placeholder="Enter your full name" className={cn(fieldClass, errors.name && "border-red-400")} />
         {err("name")}
       </div>
       <div className="flex flex-col gap-4 sm:flex-row">
         <div className="flex flex-1 flex-col gap-3">
           <label htmlFor="cf-email" className={label}>Email</label>
-          <input id="cf-email" type="email" value={values.email} onChange={set("email")} placeholder="Enter your email address" className={cn(fieldClass, errors.email && "border-red-400")} />
+          <input id="cf-email" type="email" disabled={submitMutation.isPending} value={values.email} onChange={set("email")} placeholder="Enter your email address" className={cn(fieldClass, errors.email && "border-red-400")} />
           {err("email")}
         </div>
         <div className="flex flex-1 flex-col gap-3">
           <label htmlFor="cf-phone" className={label}>Phone Number</label>
-          <input id="cf-phone" type="tel" value={values.phone} onChange={set("phone")} placeholder="Enter your phone number" className={cn(fieldClass, errors.phone && "border-red-400")} />
+          <input id="cf-phone" type="tel" disabled={submitMutation.isPending} value={values.phone} onChange={set("phone")} placeholder="Enter your phone number" className={cn(fieldClass, errors.phone && "border-red-400")} />
           {err("phone")}
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-3">
         <label htmlFor="cf-message" className={label}>Message</label>
-        <textarea id="cf-message" value={values.message} onChange={set("message")} placeholder="Write your message here..." className={cn(fieldClass, "min-h-[160px] flex-1 resize-none", errors.message && "border-red-400")} />
+        <textarea id="cf-message" disabled={submitMutation.isPending} value={values.message} onChange={set("message")} placeholder="Write your message here..." className={cn(fieldClass, "min-h-[160px] flex-1 resize-none", errors.message && "border-red-400")} />
         {err("message")}
       </div>
-      <GoldButton type="submit" className="mx-auto text-[#080b0c]">
-        Send Message
+      <GoldButton type="submit" disabled={submitMutation.isPending} className="mx-auto text-[#080b0c]">
+        {submitMutation.isPending ? "Sending..." : "Send Message"}
       </GoldButton>
     </form>
   );
